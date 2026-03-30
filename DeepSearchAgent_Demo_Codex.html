@@ -1,0 +1,3177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepSearchAgent-Demo 技术报告：源码学习、面试准备与术语解释</title>
+  <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  src:
+    local("JetBrains Mono"),
+    local("JetBrainsMono-Regular"),
+    local("JetBrains Mono Regular"),
+    url("./assets/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src:
+    local("JetBrains Mono SemiBold"),
+    local("JetBrainsMono-SemiBold"),
+    local("JetBrains Mono"),
+    url("./assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Maple Mono";
+  src:
+    local("Maple Mono"),
+    local("MapleMono"),
+    local("Maple Mono Regular"),
+    url("./assets/fonts/MapleMonoNormalNL-Regular.ttf.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Maple Mono";
+  src:
+    local("Maple Mono Medium"),
+    local("MapleMono-Medium"),
+    local("Maple Mono"),
+    url("./assets/fonts/MapleMonoNormalNL-Medium.ttf.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f6f8fa;
+  --panel: rgba(255, 255, 255, 0.98);
+  --panel-2: #ffffff;
+  --panel-3: #f6f8fa;
+  --text: #1f2328;
+  --muted: #59636e;
+  --line: #d0d7de;
+  --line-strong: #c1c8d0;
+  --accent: #0969da;
+  --accent-strong: #0550ae;
+  --accent-soft: #ddf4ff;
+  --note: #89AA7B;
+  --code-border: #d0d7de;
+  --shadow: 0 16px 36px rgba(31, 35, 40, 0.07);
+  --shadow-soft: 0 8px 20px rgba(31, 35, 40, 0.05);
+  --max: 1800px;
+  --radius: 24px;
+  --font-body: "Avenir Next", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-heading: "Iowan Old Style", Georgia, "Songti SC", "STSong", serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --font-note-mono: "Maple Mono", "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.76;
+  background: linear-gradient(180deg, #f6f8fa 0%, #eef2f6 100%);
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+.shell {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 26px;
+}
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr);
+  gap: 28px;
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: auto -16% -42% 46%;
+  height: 230px;
+  border-radius: 999px;
+  background: radial-gradient(circle at center, rgba(9, 105, 218, 0.10), rgba(9, 105, 218, 0));
+  pointer-events: none;
+}
+.hero-kicker,
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.hero h1,
+.main h2,
+.main h3 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: 42px;
+  line-height: 1.08;
+}
+.hero p {
+  margin: 0;
+  color: var(--muted);
+}
+.pill-row,
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #d8dee4;
+  background: #ffffff;
+  color: #57606a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hero-actions,
+.sidebar-actions,
+.faq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hero-actions { margin-top: 18px; }
+.action-btn,
+.mini-link,
+.faq-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #1f2328;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.action-btn:hover,
+.mini-link:hover,
+.faq-action-btn:hover {
+  background: #f6f8fa;
+  text-decoration: none;
+}
+.action-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.stat-card {
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,0.92);
+}
+.stat-label {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stat-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.layout {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 26px;
+  align-items: start;
+}
+.sidebar {
+  position: sticky;
+  top: 18px;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: rgba(255,255,255,0.96);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+}
+.sidebar h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.sidebar p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sidebar-actions { margin: 12px 0 14px; }
+#toc {
+  display: grid;
+  gap: 3px;
+}
+.toc-item {
+  display: block;
+  padding: 7px 9px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+.toc-item:hover {
+  background: #eef3f8;
+  color: var(--text);
+  text-decoration: none;
+  transform: translateX(1px);
+}
+.toc-item.active {
+  background: #eaf2ff;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.toc-item.l1 {
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 7px;
+}
+.toc-item.l2 {
+  padding-left: 16px;
+  font-size: 12.5px;
+}
+.main {
+  min-width: 0;
+  padding: 34px;
+  border-radius: 28px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.main h1:first-child { display: none; }
+.main h2,
+.main h3,
+.main h4 {
+  line-height: 1.24;
+  scroll-margin-top: 28px;
+}
+.main h2 {
+  font-size: 30px;
+  margin: 48px 0 16px;
+  padding-top: 14px;
+  border-top: 1px solid #d8dee4;
+}
+.main h3 {
+  font-size: 22px;
+  margin: 30px 0 12px;
+}
+.main h4 {
+  font-size: 18px;
+  margin: 18px 0 10px;
+}
+.main p,
+.main li,
+.main blockquote,
+.main table {
+  max-width: 980px;
+}
+.main p,
+.main li { color: #24292f; }
+.lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15.5px;
+}
+.report-panel {
+  margin: 10px 0 30px;
+  padding: 24px;
+  border: 1px solid #d8dee4;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(31, 35, 40, 0.04);
+}
+.report-panel h2 {
+  margin-top: 0;
+  border-top: none;
+  padding-top: 0;
+}
+.section-note {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f6f8fa;
+  border: 1px solid #d8dee4;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.info-card {
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  padding: 18px;
+}
+.info-card h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.source-pair {
+  display: grid;
+  grid-template-columns: minmax(560px, 1.02fr) minmax(700px, 1.08fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+}
+.source-notes { min-width: 0; }
+.source-rail {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 12px;
+  align-self: start;
+}
+.source-code-card {
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  box-shadow: 0 8px 16px rgba(31, 35, 40, 0.045);
+}
+.source-code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.source-code-label {
+  margin: 0 0 3px;
+  color: #1f2328;
+  font-size: 13px;
+  font-weight: 800;
+}
+.source-code-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.source-link {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #0550ae;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.code-block {
+  position: relative;
+  margin: 18px 0 26px;
+  background: #f6f8fa;
+  border: 1px solid var(--code-border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 18px rgba(31, 35, 40, 0.05);
+}
+.code-block::before {
+  content: "";
+  display: block;
+  height: 40px;
+  background: #ffffff;
+  border-bottom: 1px solid #d8dee4;
+}
+.code-lang {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-size: 11.5px;
+  color: #57606a;
+  background: #ffffff;
+  border: 1px solid #d8dee4;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.copy-btn {
+  position: absolute;
+  top: 7px;
+  right: 12px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #24292f;
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.copy-btn:hover { background: #f3f4f6; }
+.copy-btn.copied {
+  color: #14694f;
+  border-color: #b8e0d3;
+  background: #eefaf5;
+}
+.code-block pre {
+  margin: 0;
+  overflow: auto;
+  padding: 6px 0 10px;
+  background: transparent;
+  overscroll-behavior: contain;
+}
+.code-block code {
+  display: block;
+  min-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #24292f;
+  font-family: var(--font-mono);
+  font-size: 12.6px;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  white-space: normal;
+}
+.code-line {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 1.42em;
+}
+.code-line:hover { background: rgba(9, 105, 218, 0.03); }
+.line-no {
+  user-select: none;
+  text-align: right;
+  color: #8c959f;
+  padding: 0 8px 0 0;
+  border-right: 1px solid #d8dee4;
+  white-space: pre;
+}
+.line-content {
+  position: relative;
+  display: block;
+  min-width: 0;
+  white-space: pre-wrap;
+  padding: 0 12px 0 calc(var(--indent-ch, 0) * 1ch + 12px);
+}
+.line-content::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 12px;
+  width: calc(var(--indent-ch, 0) * 1ch);
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(4ch - 1px),
+    rgba(31, 35, 40, 0.14) calc(4ch - 1px),
+    rgba(31, 35, 40, 0.14) 4ch
+  );
+  pointer-events: none;
+}
+.line-inline-note {
+  margin-left: 0.65rem;
+  color: var(--note);
+  font-family: var(--font-note-mono);
+  white-space: pre-wrap;
+}
+.tok-keyword { color: #cf222e; }
+.tok-string { color: #0a3069; }
+.tok-comment { color: #6e7781; }
+.tok-number { color: #0550ae; }
+.tok-function { color: #8250df; }
+.tok-type { color: #953800; }
+.tok-constant { color: #0550ae; }
+.tok-decorator { color: #8250df; }
+.tok-variable { color: #24292f; }
+.main code {
+  font-family: var(--font-mono);
+  background: #f6f8fa;
+  color: #24292f;
+  border: 1px solid #d8dee4;
+  padding: 0.08em 0.32em;
+  border-radius: 6px;
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.faq-toolbar,
+.glossary-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: end;
+  margin-top: 18px;
+}
+.search-field {
+  display: grid;
+  gap: 8px;
+  min-width: min(100%, 440px);
+}
+.search-field span {
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.search-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+}
+.faq-filter-row,
+.glossary-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.faq-filter,
+.glossary-filter {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.faq-filter.active,
+.glossary-filter.active {
+  background: #eaf2ff;
+  border-color: #c7d8f5;
+  color: var(--accent-strong);
+}
+.faq-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.faq-item {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.faq-item[hidden] { display: none; }
+.faq-item summary {
+  position: relative;
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 18px;
+  font-weight: 700;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--accent-strong);
+  font-size: 22px;
+}
+.faq-item[open] summary::after { content: "−"; }
+.faq-item[open] summary {
+  background: #f6f8fa;
+  border-bottom: 1px solid var(--line);
+}
+.faq-index,
+.drawer-chip,
+.glossary-category {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 32px;
+  border-radius: 999px;
+  background: #f6f8fa;
+  border: 1px solid #d8dee4;
+  color: #57606a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.faq-summary-copy {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
+.faq-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.faq-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #d8dee4;
+  background: #f6f8fa;
+  color: #57606a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.faq-body { padding: 16px 18px 18px; }
+.faq-label {
+  margin: 0 0 10px;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.faq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.faq-chips span {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #f6f8fa;
+  border: 1px solid #d8dee4;
+  color: #57606a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.faq-quick-answer,
+.faq-intent {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #d8dee4;
+  background: #f6f8fa;
+}
+.faq-followups { margin: 0 0 14px; padding-left: 22px; }
+.glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.glossary-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  text-align: left;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  cursor: pointer;
+}
+.glossary-card[hidden] { display: none; }
+.glossary-card-head { display: grid; gap: 8px; }
+.glossary-term {
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--text);
+}
+.glossary-brief,
+.glossary-scene { color: var(--muted); }
+.term-inline {
+  position: relative;
+  display: inline;
+  padding: 0;
+  margin: 0 0.04em;
+  border: none;
+  background: transparent;
+  color: #223149;
+  font: inherit;
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: #b8c7dd;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.term-inline::after {
+  content: "?";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.92em;
+  height: 0.92em;
+  margin-left: 0.14em;
+  border-radius: 999px;
+  background: #fafbfd;
+  border: 1px solid #dfe6f1;
+  color: #7d93b2;
+  font-size: 0.58em;
+  font-weight: 700;
+  opacity: 0.52;
+}
+.glossary-drawer {
+  position: fixed;
+  inset: 0;
+  display: none;
+  z-index: 60;
+}
+.glossary-drawer.open { display: block; }
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.32);
+}
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(460px, 100vw);
+  height: 100%;
+  padding: 26px 24px 24px;
+  background: #ffffff;
+  border-left: 1px solid var(--line);
+  box-shadow: -20px 0 36px rgba(31, 35, 40, 0.12);
+  overflow: auto;
+}
+.drawer-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  cursor: pointer;
+}
+.drawer-section { margin-top: 18px; }
+.drawer-section h4 {
+  margin: 0 0 8px;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.selection-toolbar {
+  position: absolute;
+  z-index: 70;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,0.98);
+  box-shadow: var(--shadow-soft);
+}
+.selection-toolbar[hidden] { display: none; }
+.selection-toolbar button {
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #24292f;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.top-link {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.top-link.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%) translateY(16px);
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(21, 33, 51, 0.94);
+  color: #ffffff;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 80;
+}
+.toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 18px 0 24px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+th,
+td {
+  border-bottom: 1px solid #e6edf8;
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none; }
+th {
+  background: #f6f8fa;
+  color: #57606a;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+@media (max-width: 1680px) {
+  .hero,
+  .stats,
+  .card-grid,
+  .glossary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-pair { grid-template-columns: 1fr; }
+  .source-rail { position: relative; top: 0; }
+}
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: relative; top: 0; max-height: none; }
+}
+@media (max-width: 780px) {
+  .shell { padding: 16px; }
+  .hero,
+  .main,
+  .sidebar { padding: 20px; }
+  .hero,
+  .stats,
+  .card-grid,
+  .glossary-grid { grid-template-columns: 1fr; }
+  .drawer-panel {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    height: min(82vh, 100%);
+    margin-top: auto;
+    border-radius: 22px 22px 0 0;
+  }
+}
+@media print {
+  body { background: #ffffff; }
+  .shell { max-width: none; padding: 0; }
+  .hero,
+  .main { box-shadow: none; border: 1px solid #cfd8e3; }
+  .layout { display: block; }
+  .sidebar,
+  .copy-btn,
+  .top-link,
+  .selection-toolbar,
+  .glossary-drawer,
+  .hero-actions,
+  .faq-toolbar,
+  .faq-filter-row,
+  .sidebar-actions,
+  .toast { display: none !important; }
+  .faq-item:not([open]) > :not(summary) { display: block !important; }
+  .source-pair { display: block; }
+}
+</style>
+</head>
+<body id="top">
+  <div class="shell">
+    <section class="hero">
+      <div>
+        <p class="hero-kicker">Deep Search Agent Report</p>
+        <h1>DeepSearchAgent-Demo<br/>源码学习、面试准备与术语解释</h1>
+        <p>基于本地克隆的 <a href="https://github.com/666ghj/DeepSearchAgent-Demo" target="_blank" rel="noopener noreferrer">DeepSearchAgent-Demo</a> 源码生成。这份单页报告重点解释它的 deep search workflow、多轮反思、Tavily 检索、多 LLM provider、JSON state 持久化，以及 Streamlit 演示界面是如何协同工作的。</p>
+        <div class="pill-row" style="margin-top:14px;"><span class="pill">无框架实现</span><span class="pill">Deep Search</span><span class="pill">Reflection Loop</span><span class="pill">Tavily 检索</span><span class="pill">Multi-LLM Provider</span><span class="pill">State JSON / Resume Foundation</span></div>
+        <div class="hero-actions"><a class="action-btn primary" href="#workflow">查看 Workflow</a><a class="action-btn secondary" href="#faq">跳转 FAQ</a><a class="action-btn secondary" href="#glossary">打开 Glossary</a></div>
+      </div>
+      <div class="stats"><div class="stat-card"><div class="stat-label">核心节点</div><div class="stat-value">结构 / 搜索 / 总结 / 反思 / 格式化</div></div><div class="stat-card"><div class="stat-label">LLM Provider</div><div class="stat-value">DeepSeek + OpenAI</div></div><div class="stat-card"><div class="stat-label">搜索后端</div><div class="stat-value">Tavily 单后端</div></div></div>
+    </section>
+    <section class="layout">
+      <aside class="sidebar">
+        <h2>目录导航</h2>
+        <p>本页所有正文解读、FAQ 和右侧代码卡片都基于当前目录下的 DeepSearchAgent-Demo 真源码整理。</p>
+        <div class="sidebar-actions"><a class="mini-link" href="#workflow">Workflow</a><a class="mini-link" href="#faq">FAQ</a><a class="mini-link" href="#glossary">Glossary</a></div>
+        <nav id="toc" aria-label="页面目录"></nav>
+      </aside>
+      <main class="main">
+        <h1>DeepSearchAgent-Demo 技术报告</h1>
+        <div class="card-grid"><article class="info-card"><h3>源码入口</h3><p>最推荐的阅读顺序是 <code>src/agent.py</code> → <code>src/nodes/</code> → <code>src/prompts/prompts.py</code> → <code>src/state/state.py</code> → <code>examples/streamlit_app.py</code>。</p></article><article class="info-card"><h3>最强面试主线</h3><p>把它讲成“结构先行、逐段研究、固定轮反思、统一格式化、JSON 状态可导出”的最小 Deep Search 实现，会比泛讲 Agent 更稳。</p></article><article class="info-card"><h3>读仓库时别混淆</h3><p>README 和面试题会讲目标能力，但真正要以源码为准。这个版本已经实现 reflection、provider 抽象和 state 底座，但自适应停机、自动 checkpoint、citation 仍待补强。</p></article></div>
+        <section class="report-panel" id="project-scope"><p class="eyebrow">Overview</p><h2>这到底是一个什么样的 Deep Search Agent Demo</h2><p class="lead">它不是一个“框架能力秀场”，而是一份很适合拿来做源码学习和面试表达的最小实现。</p><p>这个仓库最适合拿来做源码学习，不是因为它功能最全，而是因为它把 Deep Search 的关键链路写得非常直白：
+一个 <code>DeepSearchAgent</code> 主控类串起结构生成、段落搜索、反思补搜、总结更新和最终格式化；
+每一步都能从文件名直接找到责任边界。</p>
+<p>如果你正在做面试准备，这个项目也有一个特别好的优点：它几乎没有框架噪音。你可以围绕
+“为什么先生成研究大纲、为什么每段都要反思、为什么需要状态对象、为什么要抽象 provider”
+这几条主线来讲，而不用陷入大型框架的隐式调度。</p>
+<h3>先按这个顺序读</h3>
+<ul>
+  <li><code>src/agent.py</code>：先看主流程，搞清楚 pipeline 真实长什么样。</li>
+  <li><code>src/nodes/</code>：再看每个节点到底产出什么 JSON、修改什么状态。</li>
+  <li><code>src/prompts/prompts.py</code>：理解为什么这个 demo 不靠框架也能稳定串起来。</li>
+  <li><code>src/state/state.py</code> 与 <code>examples/streamlit_app.py</code>：最后看进度、恢复和 UI。</li>
+</ul>
+<h3>读仓库时最需要分清的三件事</h3>
+<ul>
+  <li>README 和面试叙事会讲“深度研究能力”，但真实代码里最核心的是一个显式串行 workflow。</li>
+  <li>reflection loop 已经实现了，但停止条件是固定次数，不是“信息充分就提前停”。</li>
+  <li>state 持久化和 resume 的基础设施已经有了，但自动 checkpoint 仍然比较轻量。</li>
+</ul>
+<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-top:20px;">
+  <img alt="Deep Search Agent 截图 1" src="./DeepSearchAgent-Demo/img/1.png" style="width:100%; border-radius:18px; border:1px solid #d0d7de; box-shadow:0 8px 20px rgba(31,35,40,0.06);" />
+  <img alt="Deep Search Agent 截图 2" src="./DeepSearchAgent-Demo/img/2.png" style="width:100%; border-radius:18px; border:1px solid #d0d7de; box-shadow:0 8px 20px rgba(31,35,40,0.06);" />
+  <img alt="Deep Search Agent 截图 3" src="./DeepSearchAgent-Demo/img/3.png" style="width:100%; border-radius:18px; border:1px solid #d0d7de; box-shadow:0 8px 20px rgba(31,35,40,0.06);" />
+</div></section><section class="source-pair" id="workflow"><div class="source-notes"><p class="eyebrow">Workflow</p><h2>deep search workflow 是怎么工作的</h2><p class="lead">主控逻辑集中在 <code>src/agent.py</code>，而且写法非常线性：先规划，再逐段研究，再统一格式化。</p><p><code>DeepSearchAgent.research()</code> 不是一个“神秘 agent loop”，而是非常明确的三段式主控：
+先生成报告结构，再逐段做搜索与反思，最后统一格式化输出。这个设计让你一眼就能把项目讲成
+“研究计划 → 证据采集 → 结果整合”的链条。</p>
+<h3>1. 结构先行，而不是直接搜</h3>
+<p>项目先把用户 query 变成最多五个段落的研究大纲，然后再逐段处理。这样做的价值是把“大问题”拆成了
+多个可搜索、可反思、可汇总的小问题，避免一上来就把所有搜索结果混成一锅。</p>
+<h3>2. 每个段落都走同一套固定工序</h3>
+<p>单段落的顺序是：先生成搜索 query，调用 Tavily 拿结果，再生成首次 summary；接着进入固定轮数的
+reflection loop，让模型根据当前段落最新状态继续补搜和改写。这种“先起草、再补全”的结构很像人类做研究时的草稿迭代。</p>
+<h3>3. 这里的 reflection 是固定轮，不是自适应停机</h3>
+<p>代码里反思循环直接写成 <code>for reflection_i in range(self.config.max_reflections)</code>。这说明当前 demo
+已经具备反思机制，但还没有实现“证据足够则提前停止”的判断器。面试时把这一点讲清楚，反而更显得你是基于代码在说话。</p><p class="section-note">最重要的源码事实：当前 reflection loop 是固定次数循环，不是动态停机。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">主控 research() 流程</p>
+                  <p class="source-code-meta"><code>src/agent.py</code> · L76-L103</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def research(self, query: str, save_report: bool = True) -&gt; str:
+        &quot;&quot;&quot;
+        执行深度研究
+        
+        Args:
+            query: 研究查询
+            save_report: 是否保存报告到文件
+            
+        Returns:
+            最终报告内容
+        &quot;&quot;&quot;
+        print(f&quot;\n{&#x27;=&#x27;*60}&quot;)
+        print(f&quot;开始深度研究: {query}&quot;)
+        print(f&quot;{&#x27;=&#x27;*60}&quot;)
+        
+        try:
+            # Step 1: 生成报告结构
+            self._generate_report_structure(query)
+            
+            # Step 2: 处理每个段落
+            self._process_paragraphs()
+            
+            # Step 3: 生成最终报告
+            final_report = self._generate_final_report()
+            
+            # Step 4: 保存报告
+            if save_report:
+                self._save_report(final_report)</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">初始搜索与首次总结</p>
+                  <p class="source-code-meta"><code>src/agent.py</code> · L149-L203</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def _initial_search_and_summary(self, paragraph_index: int):
+        &quot;&quot;&quot;执行初始搜索和总结&quot;&quot;&quot;
+        paragraph = self.state.paragraphs[paragraph_index]
+        
+        # 准备搜索输入
+        search_input = {
+            &quot;title&quot;: paragraph.title,
+            &quot;content&quot;: paragraph.content
+        }
+        
+        # 生成搜索查询
+        print(&quot;  - 生成搜索查询...&quot;)
+        search_output = self.first_search_node.run(search_input)
+        search_query = search_output[&quot;search_query&quot;]
+        reasoning = search_output[&quot;reasoning&quot;]
+        
+        print(f&quot;  - 搜索查询: {search_query}&quot;)
+        print(f&quot;  - 推理: {reasoning}&quot;)
+        
+        # 执行搜索
+        print(&quot;  - 执行网络搜索...&quot;)
+        search_results = tavily_search(
+            search_query,
+            max_results=self.config.max_search_results,
+            timeout=self.config.search_timeout,
+            api_key=self.config.tavily_api_key
+        )
+        
+        if search_results:
+            print(f&quot;  - 找到 {len(search_results)} 个搜索结果&quot;)
+            for j, result in enumerate(search_results, 1):
+                print(f&quot;    {j}. {result[&#x27;title&#x27;][:50]}...&quot;)
+        else:
+            print(&quot;  - 未找到搜索结果&quot;)
+        
+        # 更新状态中的搜索历史
+        paragraph.research.add_search_results(search_query, search_results)
+        
+        # 生成初始总结
+        print(&quot;  - 生成初始总结...&quot;)
+        summary_input = {
+            &quot;title&quot;: paragraph.title,
+            &quot;content&quot;: paragraph.content,
+            &quot;search_query&quot;: search_query,
+            &quot;search_results&quot;: format_search_results_for_prompt(
+                search_results, self.config.max_content_length
+            )
+        }
+        
+        # 更新状态
+        self.state = self.first_summary_node.mutate_state(
+            summary_input, self.state, paragraph_index
+        )
+        
+        print(&quot;  - 初始总结完成&quot;)</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">固定轮数的 reflection loop</p>
+                  <p class="source-code-meta"><code>src/agent.py</code> · L205-L257</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def _reflection_loop(self, paragraph_index: int):
+        &quot;&quot;&quot;执行反思循环&quot;&quot;&quot;
+        paragraph = self.state.paragraphs[paragraph_index]
+        
+        for reflection_i in range(self.config.max_reflections):
+            print(f&quot;  - 反思 {reflection_i + 1}/{self.config.max_reflections}...&quot;)
+            
+            # 准备反思输入
+            reflection_input = {
+                &quot;title&quot;: paragraph.title,
+                &quot;content&quot;: paragraph.content,
+                &quot;paragraph_latest_state&quot;: paragraph.research.latest_summary
+            }
+            
+            # 生成反思搜索查询
+            reflection_output = self.reflection_node.run(reflection_input)
+            search_query = reflection_output[&quot;search_query&quot;]
+            reasoning = reflection_output[&quot;reasoning&quot;]
+            
+            print(f&quot;    反思查询: {search_query}&quot;)
+            print(f&quot;    反思推理: {reasoning}&quot;)
+            
+            # 执行反思搜索
+            search_results = tavily_search(
+                search_query,
+                max_results=self.config.max_search_results,
+                timeout=self.config.search_timeout,
+                api_key=self.config.tavily_api_key
+            )
+            
+            if search_results:
+                print(f&quot;    找到 {len(search_results)} 个反思搜索结果&quot;)
+            
+            # 更新搜索历史
+            paragraph.research.add_search_results(search_query, search_results)
+            
+            # 生成反思总结
+            reflection_summary_input = {
+                &quot;title&quot;: paragraph.title,
+                &quot;content&quot;: paragraph.content,
+                &quot;search_query&quot;: search_query,
+                &quot;search_results&quot;: format_search_results_for_prompt(
+                    search_results, self.config.max_content_length
+                ),
+                &quot;paragraph_latest_state&quot;: paragraph.research.latest_summary
+            }
+            
+            # 更新状态
+            self.state = self.reflection_summary_node.mutate_state(
+                reflection_summary_input, self.state, paragraph_index
+            )
+            
+            print(f&quot;    反思 {reflection_i + 1} 完成&quot;)</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="node-collaboration"><div class="source-notes"><p class="eyebrow">Nodes</p><h2>search node、summary node、formatting node 如何协作</h2><p class="lead">这里的节点不是装饰性命名，而是真的把检索规划、证据写作和最终排版拆成了不同责任边界。</p><p>这个项目最值得学的地方之一，是把“搜什么”“怎么写”“怎么整合”拆成了不同节点，而不是让一个大 prompt
+从头包到尾。这样的好处是每一层输入输出都能单独校验，也更方便你在工程上替换实现。</p>
+<h3>Search node 负责决定下一步搜什么</h3>
+<p><code>FirstSearchNode</code> 和 <code>ReflectionNode</code> 都只返回两个字段：
+<code>search_query</code> 和 <code>reasoning</code>。也就是说，search node 的职责是规划检索，而不是直接生成段落。</p>
+<h3>Summary node 负责把证据写回状态</h3>
+<p><code>FirstSummaryNode</code> 负责基于初次搜索结果生成段落草稿，
+<code>ReflectionSummaryNode</code> 则在补充证据后覆盖 <code>latest_summary</code>，并把
+<code>reflection_iteration</code> 加一。这里的“状态写回”是整条 workflow 能持续推进的关键。</p>
+<h3>Formatting node 负责最终 Markdown 报告</h3>
+<p>格式化节点只关心所有段落的最终版本。如果 LLM 格式化失败，还会回退到手动拼接 Markdown 的备用路径。
+这使得“研究流程成功但最终排版失败”不会直接导致全盘失败。</p><p class="section-note">面试回答时可以用一句话概括：search 决定“搜什么”，summary 决定“写成什么”，formatting 决定“最后怎么交付”。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">FirstSearchNode 生成首次搜索 query</p>
+                  <p class="source-code-meta"><code>src/nodes/search_node.py</code> · L43-L73</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def run(self, input_data: Any, **kwargs) -&gt; Dict[str, str]:
+        &quot;&quot;&quot;
+        调用LLM生成搜索查询和理由
+        
+        Args:
+            input_data: 包含title和content的字符串或字典
+            **kwargs: 额外参数
+            
+        Returns:
+            包含search_query和reasoning的字典
+        &quot;&quot;&quot;
+        try:
+            if not self.validate_input(input_data):
+                raise ValueError(&quot;输入数据格式错误，需要包含title和content字段&quot;)
+            
+            # 准备输入数据
+            if isinstance(input_data, str):
+                message = input_data
+            else:
+                message = json.dumps(input_data, ensure_ascii=False)
+            
+            self.log_info(&quot;正在生成首次搜索查询&quot;)
+            
+            # 调用LLM
+            response = self.llm_client.invoke(SYSTEM_PROMPT_FIRST_SEARCH, message)
+            
+            # 处理响应
+            processed_response = self.process_output(response)
+            
+            self.log_info(f&quot;生成搜索查询: {processed_response.get(&#x27;search_query&#x27;, &#x27;N/A&#x27;)}&quot;)
+            return processed_response</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">FirstSummaryNode 生成段落草稿</p>
+                  <p class="source-code-meta"><code>src/nodes/summary_node.py</code> · L47-L77</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def run(self, input_data: Any, **kwargs) -&gt; str:
+        &quot;&quot;&quot;
+        调用LLM生成段落总结
+        
+        Args:
+            input_data: 包含title、content、search_query和search_results的数据
+            **kwargs: 额外参数
+            
+        Returns:
+            段落总结内容
+        &quot;&quot;&quot;
+        try:
+            if not self.validate_input(input_data):
+                raise ValueError(&quot;输入数据格式错误&quot;)
+            
+            # 准备输入数据
+            if isinstance(input_data, str):
+                message = input_data
+            else:
+                message = json.dumps(input_data, ensure_ascii=False)
+            
+            self.log_info(&quot;正在生成首次段落总结&quot;)
+            
+            # 调用LLM
+            response = self.llm_client.invoke(SYSTEM_PROMPT_FIRST_SUMMARY, message)
+            
+            # 处理响应
+            processed_response = self.process_output(response)
+            
+            self.log_info(&quot;成功生成首次段落总结&quot;)
+            return processed_response</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">ReflectionSummaryNode 写回状态并累加反思次数</p>
+                  <p class="source-code-meta"><code>src/nodes/summary_node.py</code> · L247-L273</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def mutate_state(self, input_data: Any, state: State, paragraph_index: int, **kwargs) -&gt; State:
+        &quot;&quot;&quot;
+        将更新后的总结写入状态
+        
+        Args:
+            input_data: 输入数据
+            state: 当前状态
+            paragraph_index: 段落索引
+            **kwargs: 额外参数
+            
+        Returns:
+            更新后的状态
+        &quot;&quot;&quot;
+        try:
+            # 生成更新后的总结
+            updated_summary = self.run(input_data, **kwargs)
+            
+            # 更新状态
+            if 0 &lt;= paragraph_index &lt; len(state.paragraphs):
+                state.paragraphs[paragraph_index].research.latest_summary = updated_summary
+                state.paragraphs[paragraph_index].research.increment_reflection()
+                self.log_info(f&quot;已更新段落 {paragraph_index} 的反思总结&quot;)
+            else:
+                raise ValueError(f&quot;段落索引 {paragraph_index} 超出范围&quot;)
+            
+            state.update_timestamp()
+            return state</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">FormattingNode 负责最终报告与手动兜底</p>
+                  <p class="source-code-meta"><code>src/nodes/formatting_node.py</code> · L112-L160</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def format_report_manually(self, paragraphs_data: List[Dict[str, str]], 
+                             report_title: str = &quot;深度研究报告&quot;) -&gt; str:
+        &quot;&quot;&quot;
+        手动格式化报告（备用方法）
+        
+        Args:
+            paragraphs_data: 段落数据列表
+            report_title: 报告标题
+            
+        Returns:
+            格式化的Markdown报告
+        &quot;&quot;&quot;
+        try:
+            self.log_info(&quot;使用手动格式化方法&quot;)
+            
+            # 构建报告
+            report_lines = [
+                f&quot;# {report_title}&quot;,
+                &quot;&quot;,
+                &quot;---&quot;,
+                &quot;&quot;
+            ]
+            
+            # 添加各个段落
+            for i, paragraph in enumerate(paragraphs_data, 1):
+                title = paragraph.get(&quot;title&quot;, f&quot;段落 {i}&quot;)
+                content = paragraph.get(&quot;paragraph_latest_state&quot;, &quot;&quot;)
+                
+                if content:
+                    report_lines.extend([
+                        f&quot;## {title}&quot;,
+                        &quot;&quot;,
+                        content,
+                        &quot;&quot;,
+                        &quot;---&quot;,
+                        &quot;&quot;
+                    ])
+            
+            # 添加结论
+            if len(paragraphs_data) &gt; 1:
+                report_lines.extend([
+                    &quot;## 结论&quot;,
+                    &quot;&quot;,
+                    &quot;本报告通过深度搜索和研究，对相关主题进行了全面分析。&quot;
+                    &quot;以上各个方面的内容为理解该主题提供了重要参考。&quot;,
+                    &quot;&quot;
+                ])
+            
+            return &quot;\n&quot;.join(report_lines)</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="prompt-contracts"><div class="source-notes"><p class="eyebrow">Prompts</p><h2>Prompt 设计的重点，是 JSON contract 而不是大而全的提示词</h2><p class="lead">真正支撑这条 pipeline 稳定运行的，是结构化 schema、清洗函数和节点级容错。</p><p>如果说这个项目的“框架替代品”是什么，那答案就是这些 prompt contract。
+它没有引入 LangGraph 或 LangChain，但它用 JSON Schema、节点职责和清洗函数，把每一步都约束得足够明确。</p>
+<h3>Prompt 里最重要的是结构化输出</h3>
+<p>无论是报告结构、首次搜索、反思搜索还是最终格式化，prompt 都显式给出了输入和输出 schema。
+这让节点不必依赖模糊文本约定，而是可以围绕固定字段做解析。</p>
+<h3>真实工程价值在于“解析失败也能继续”</h3>
+<p><code>report_structure_node.py</code> 在 JSON 解析失败时会尝试二次提取，
+再不行就回退到默认两段结构；summary 节点如果拿到的不是 JSON，也会直接返回清理后的文本。
+这种容错虽然简单，但非常适合 demo 向工程实现靠近。</p><p class="section-note">这个项目强调“无框架实现”，但它其实把 prompt contract 当成了轻量框架。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">报告结构、首次搜索与首次总结 schema</p>
+                  <p class="source-code-meta"><code>src/prompts/prompts.py</code> · L118-L171</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code># 生成报告结构的系统提示词
+SYSTEM_PROMPT_REPORT_STRUCTURE = f&quot;&quot;&quot;
+你是一位深度研究助手。给定一个查询，你需要规划一个报告的结构和其中包含的段落。最多五个段落。
+确保段落的排序合理有序。
+一旦大纲创建完成，你将获得工具来分别为每个部分搜索网络并进行反思。
+请按照以下JSON模式定义格式化输出：
+
+&lt;OUTPUT JSON SCHEMA&gt;
+{json.dumps(output_schema_report_structure, indent=2, ensure_ascii=False)}
+&lt;/OUTPUT JSON SCHEMA&gt;
+
+标题和内容属性将用于更深入的研究。
+确保输出是一个符合上述输出JSON模式定义的JSON对象。
+只返回JSON对象，不要有解释或额外文本。
+&quot;&quot;&quot;
+
+# 每个段落第一次搜索的系统提示词
+SYSTEM_PROMPT_FIRST_SEARCH = f&quot;&quot;&quot;
+你是一位深度研究助手。你将获得报告中的一个段落，其标题和预期内容将按照以下JSON模式定义提供：
+
+&lt;INPUT JSON SCHEMA&gt;
+{json.dumps(input_schema_first_search, indent=2, ensure_ascii=False)}
+&lt;/INPUT JSON SCHEMA&gt;
+
+你可以使用一个网络搜索工具，该工具接受&#x27;search_query&#x27;作为参数。
+你的任务是思考这个主题，并提供最佳的网络搜索查询来丰富你当前的知识。
+请按照以下JSON模式定义格式化输出（文字请使用中文）：
+
+&lt;OUTPUT JSON SCHEMA&gt;
+{json.dumps(output_schema_first_search, indent=2, ensure_ascii=False)}
+&lt;/OUTPUT JSON SCHEMA&gt;
+
+确保输出是一个符合上述输出JSON模式定义的JSON对象。
+只返回JSON对象，不要有解释或额外文本。
+&quot;&quot;&quot;
+
+# 每个段落第一次总结的系统提示词
+SYSTEM_PROMPT_FIRST_SUMMARY = f&quot;&quot;&quot;
+你是一位深度研究助手。你将获得搜索查询、搜索结果以及你正在研究的报告段落，数据将按照以下JSON模式定义提供：
+
+&lt;INPUT JSON SCHEMA&gt;
+{json.dumps(input_schema_first_summary, indent=2, ensure_ascii=False)}
+&lt;/INPUT JSON SCHEMA&gt;
+
+你的任务是作为研究者，使用搜索结果撰写与段落主题一致的内容，并适当地组织结构以便纳入报告中。
+请按照以下JSON模式定义格式化输出：
+
+&lt;OUTPUT JSON SCHEMA&gt;
+{json.dumps(output_schema_first_summary, indent=2, ensure_ascii=False)}
+&lt;/OUTPUT JSON SCHEMA&gt;
+
+确保输出是一个符合上述输出JSON模式定义的JSON对象。
+只返回JSON对象，不要有解释或额外文本。
+&quot;&quot;&quot;</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">reflection 与最终格式化 prompt</p>
+                  <p class="source-code-meta"><code>src/prompts/prompts.py</code> · L173-L229</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code># 反思(Reflect)的系统提示词
+SYSTEM_PROMPT_REFLECTION = f&quot;&quot;&quot;
+你是一位深度研究助手。你负责为研究报告构建全面的段落。你将获得段落标题、计划内容摘要，以及你已经创建的段落最新状态，所有这些都将按照以下JSON模式定义提供：
+
+&lt;INPUT JSON SCHEMA&gt;
+{json.dumps(input_schema_reflection, indent=2, ensure_ascii=False)}
+&lt;/INPUT JSON SCHEMA&gt;
+
+你可以使用一个网络搜索工具，该工具接受&#x27;search_query&#x27;作为参数。
+你的任务是反思段落文本的当前状态，思考是否遗漏了主题的某些关键方面，并提供最佳的网络搜索查询来丰富最新状态。
+请按照以下JSON模式定义格式化输出：
+
+&lt;OUTPUT JSON SCHEMA&gt;
+{json.dumps(output_schema_reflection, indent=2, ensure_ascii=False)}
+&lt;/OUTPUT JSON SCHEMA&gt;
+
+确保输出是一个符合上述输出JSON模式定义的JSON对象。
+只返回JSON对象，不要有解释或额外文本。
+&quot;&quot;&quot;
+
+# 总结反思的系统提示词
+SYSTEM_PROMPT_REFLECTION_SUMMARY = f&quot;&quot;&quot;
+你是一位深度研究助手。
+你将获得搜索查询、搜索结果、段落标题以及你正在研究的报告段落的预期内容。
+你正在迭代完善这个段落，并且段落的最新状态也会提供给你。
+数据将按照以下JSON模式定义提供：
+
+&lt;INPUT JSON SCHEMA&gt;
+{json.dumps(input_schema_reflection_summary, indent=2, ensure_ascii=False)}
+&lt;/INPUT JSON SCHEMA&gt;
+
+你的任务是根据搜索结果和预期内容丰富段落的当前最新状态。
+不要删除最新状态中的关键信息，尽量丰富它，只添加缺失的信息。
+适当地组织段落结构以便纳入报告中。
+请按照以下JSON模式定义格式化输出：
+
+&lt;OUTPUT JSON SCHEMA&gt;
+{json.dumps(output_schema_reflection_summary, indent=2, ensure_ascii=False)}
+&lt;/OUTPUT JSON SCHEMA&gt;
+
+确保输出是一个符合上述输出JSON模式定义的JSON对象。
+只返回JSON对象，不要有解释或额外文本。
+&quot;&quot;&quot;
+
+# 最终研究报告格式化的系统提示词
+SYSTEM_PROMPT_REPORT_FORMATTING = f&quot;&quot;&quot;
+你是一位深度研究助手。你已经完成了研究并构建了报告中所有段落的最终版本。
+你将获得以下JSON格式的数据：
+
+&lt;INPUT JSON SCHEMA&gt;
+{json.dumps(input_schema_report_formatting, indent=2, ensure_ascii=False)}
+&lt;/INPUT JSON SCHEMA&gt;
+
+你的任务是将报告格式化为美观的形式，并以Markdown格式返回。
+如果没有结论段落，请根据其他段落的最新状态在报告末尾添加一个结论。
+使用段落标题来创建报告的标题。
+&quot;&quot;&quot;</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">结构节点的 JSON 解析与默认回退</p>
+                  <p class="source-code-meta"><code>src/nodes/report_structure_node.py</code> · L65-L121</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def process_output(self, output: str) -&gt; List[Dict[str, str]]:
+        &quot;&quot;&quot;
+        处理LLM输出，提取报告结构
+        
+        Args:
+            output: LLM原始输出
+            
+        Returns:
+            处理后的报告结构列表
+        &quot;&quot;&quot;
+        try:
+            # 清理响应文本
+            cleaned_output = remove_reasoning_from_output(output)
+            cleaned_output = clean_json_tags(cleaned_output)
+            
+            # 解析JSON
+            try:
+                report_structure = json.loads(cleaned_output)
+            except JSONDecodeError:
+                # 使用更强大的提取方法
+                report_structure = extract_clean_response(cleaned_output)
+                if &quot;error&quot; in report_structure:
+                    raise ValueError(&quot;JSON解析失败&quot;)
+            
+            # 验证结构
+            if not isinstance(report_structure, list):
+                raise ValueError(&quot;报告结构应该是一个列表&quot;)
+            
+            # 验证每个段落
+            validated_structure = []
+            for i, paragraph in enumerate(report_structure):
+                if not isinstance(paragraph, dict):
+                    continue
+                
+                title = paragraph.get(&quot;title&quot;, f&quot;段落 {i+1}&quot;)
+                content = paragraph.get(&quot;content&quot;, &quot;&quot;)
+                
+                validated_structure.append({
+                    &quot;title&quot;: title,
+                    &quot;content&quot;: content
+                })
+            
+            return validated_structure
+            
+        except Exception as e:
+            self.log_error(f&quot;处理输出失败: {str(e)}&quot;)
+            # 返回默认结构
+            return [
+                {
+                    &quot;title&quot;: &quot;概述&quot;,
+                    &quot;content&quot;: f&quot;对&#x27;{self.query}&#x27;的总体概述和背景介绍&quot;
+                },
+                {
+                    &quot;title&quot;: &quot;详细分析&quot;, 
+                    &quot;content&quot;: f&quot;深入分析&#x27;{self.query}&#x27;的相关内容&quot;
+                }
+            ]</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="state-model"><div class="source-notes"><p class="eyebrow">State</p><h2>state 数据模型：研究过程是怎么被结构化保存的</h2><p class="lead">状态层是这个 demo 真正的“研究记忆体”，同时也是 Streamlit 进度展示和下载功能的底座。</p><p><code>State</code> 这一层解决的不是“存一份最终结果”这么简单，而是把研究过程拆成可记录、可恢复、可可视化的对象：
+搜过什么、每段当前写到哪、反思进行了几轮、整份报告有没有完成，都有对应字段。</p>
+<h3>状态粒度是按段落和搜索结果组织的</h3>
+<p><code>Search</code> 记录单条搜索结果，<code>Research</code> 记录某一段的搜索历史、最新总结和反思次数，
+<code>Paragraph</code> 把规划内容和研究进度绑在一起，<code>State</code> 再把整份报告串起来。</p>
+<h3>这层最适合面试时怎么讲</h3>
+<p>你可以把它概括成“用嵌套 dataclass 保存研究过程”，然后按 <code>Search → Research → Paragraph → State</code>
+的顺序往上讲。这样既能说明状态层次，也能自然过渡到进度统计、下载 JSON 和恢复执行这些工程问题。</p><p class="section-note">先把状态层次讲清，再去谈 resume，逻辑会更顺。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">Research 记录搜索历史、最新总结与反思次数</p>
+                  <p class="source-code-meta"><code>src/state/state.py</code> · L46-L100</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>@dataclass
+class Research:
+    &quot;&quot;&quot;段落研究过程的状态&quot;&quot;&quot;
+    search_history: List[Search] = field(default_factory=list)     # 搜索记录列表
+    latest_summary: str = &quot;&quot;                                       # 当前段落的最新总结
+    reflection_iteration: int = 0                                  # 反思迭代次数
+    is_completed: bool = False                                     # 是否完成研究
+    
+    def add_search(self, search: Search):
+        &quot;&quot;&quot;添加搜索记录&quot;&quot;&quot;
+        self.search_history.append(search)
+    
+    def add_search_results(self, query: str, results: List[Dict[str, Any]]):
+        &quot;&quot;&quot;批量添加搜索结果&quot;&quot;&quot;
+        for result in results:
+            search = Search(
+                query=query,
+                url=result.get(&quot;url&quot;, &quot;&quot;),
+                title=result.get(&quot;title&quot;, &quot;&quot;),
+                content=result.get(&quot;content&quot;, &quot;&quot;),
+                score=result.get(&quot;score&quot;)
+            )
+            self.add_search(search)
+    
+    def get_search_count(self) -&gt; int:
+        &quot;&quot;&quot;获取搜索次数&quot;&quot;&quot;
+        return len(self.search_history)
+    
+    def increment_reflection(self):
+        &quot;&quot;&quot;增加反思次数&quot;&quot;&quot;
+        self.reflection_iteration += 1
+    
+    def mark_completed(self):
+        &quot;&quot;&quot;标记为完成&quot;&quot;&quot;
+        self.is_completed = True
+    
+    def to_dict(self) -&gt; Dict[str, Any]:
+        &quot;&quot;&quot;转换为字典格式&quot;&quot;&quot;
+        return {
+            &quot;search_history&quot;: [search.to_dict() for search in self.search_history],
+            &quot;latest_summary&quot;: self.latest_summary,
+            &quot;reflection_iteration&quot;: self.reflection_iteration,
+            &quot;is_completed&quot;: self.is_completed
+        }
+    
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -&gt; &quot;Research&quot;:
+        &quot;&quot;&quot;从字典创建Research对象&quot;&quot;&quot;
+        search_history = [Search.from_dict(search_data) for search_data in data.get(&quot;search_history&quot;, [])]
+        return cls(
+            search_history=search_history,
+            latest_summary=data.get(&quot;latest_summary&quot;, &quot;&quot;),
+            reflection_iteration=data.get(&quot;reflection_iteration&quot;, 0),
+            is_completed=data.get(&quot;is_completed&quot;, False)
+        )</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">State 负责进度统计与时间戳</p>
+                  <p class="source-code-meta"><code>src/state/state.py</code> · L142-L209</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>@dataclass
+class State:
+    &quot;&quot;&quot;整个报告的状态&quot;&quot;&quot;
+    query: str = &quot;&quot;                                                # 原始查询
+    report_title: str = &quot;&quot;                                         # 报告标题
+    paragraphs: List[Paragraph] = field(default_factory=list)     # 段落列表
+    final_report: str = &quot;&quot;                                         # 最终报告内容
+    is_completed: bool = False                                     # 是否完成
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.now().isoformat())
+    
+    def add_paragraph(self, title: str, content: str) -&gt; int:
+        &quot;&quot;&quot;
+        添加段落
+        
+        Args:
+            title: 段落标题
+            content: 段落内容
+            
+        Returns:
+            段落索引
+        &quot;&quot;&quot;
+        order = len(self.paragraphs)
+        paragraph = Paragraph(title=title, content=content, order=order)
+        self.paragraphs.append(paragraph)
+        self.update_timestamp()
+        return order
+    
+    def get_paragraph(self, index: int) -&gt; Optional[Paragraph]:
+        &quot;&quot;&quot;获取指定索引的段落&quot;&quot;&quot;
+        if 0 &lt;= index &lt; len(self.paragraphs):
+            return self.paragraphs[index]
+        return None
+    
+    def get_completed_paragraphs_count(self) -&gt; int:
+        &quot;&quot;&quot;获取已完成段落数量&quot;&quot;&quot;
+        return sum(1 for p in self.paragraphs if p.is_completed())
+    
+    def get_total_paragraphs_count(self) -&gt; int:
+        &quot;&quot;&quot;获取总段落数量&quot;&quot;&quot;
+        return len(self.paragraphs)
+    
+    def is_all_paragraphs_completed(self) -&gt; bool:
+        &quot;&quot;&quot;检查是否所有段落都完成&quot;&quot;&quot;
+        return all(p.is_completed() for p in self.paragraphs) if self.paragraphs else False
+    
+    def mark_completed(self):
+        &quot;&quot;&quot;标记整个报告为完成&quot;&quot;&quot;
+        self.is_completed = True
+        self.update_timestamp()
+    
+    def update_timestamp(self):
+        &quot;&quot;&quot;更新时间戳&quot;&quot;&quot;
+        self.updated_at = datetime.now().isoformat()
+    
+    def get_progress_summary(self) -&gt; Dict[str, Any]:
+        &quot;&quot;&quot;获取进度摘要&quot;&quot;&quot;
+        completed = self.get_completed_paragraphs_count()
+        total = self.get_total_paragraphs_count()
+        
+        return {
+            &quot;total_paragraphs&quot;: total,
+            &quot;completed_paragraphs&quot;: completed,
+            &quot;progress_percentage&quot;: (completed / total * 100) if total &gt; 0 else 0,
+            &quot;is_completed&quot;: self.is_completed,
+            &quot;created_at&quot;: self.created_at,
+            &quot;updated_at&quot;: self.updated_at
+        }</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="resume-and-persistence"><div class="source-notes"><p class="eyebrow">Resume</p><h2>状态持久化与恢复：当前代码做到哪一步</h2><p class="lead">这里最值得讲的不是“能恢复”，而是“已经有 JSON save/load 地基，但自动 checkpoint 还没完全补齐”。</p><p>当前仓库的 resume 能力更像“基础设施已就位”，而不是完整的事务式恢复系统。它已经能把状态序列化成 JSON，
+也能手动加载回 Agent，但自动 checkpoint 仍然比较轻量。</p>
+<h3>已经实现的部分</h3>
+<p>代码已经提供了 <code>to_json()</code>、<code>save_to_file()</code>、<code>load_from_file()</code>，
+主 Agent 也暴露了 <code>save_state()</code> 和 <code>load_state()</code>。这意味着你已经可以在调试、展示或中断后手动恢复时复用这套状态结构。</p>
+<h3>还没完全打通的部分</h3>
+<p>自动保存主要发生在最终保存报告时，并没有在“结构生成后、首次总结后、每轮反思后”都落盘，
+也没有记录当前执行到第几个段落、第几轮 reflection。所以它已经有 resume 的地基，但还没到“断了就能无缝接着跑”的程度。</p><p class="section-note">要讲准确：当前代码已经有 JSON save/load 能力，但自动断点恢复还没有完全跑通到每一步。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">State 的 JSON 序列化与文件持久化</p>
+                  <p class="source-code-meta"><code>src/state/state.py</code> · L223-L258</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def to_json(self, indent: int = 2) -&gt; str:
+        &quot;&quot;&quot;转换为JSON字符串&quot;&quot;&quot;
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+    
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -&gt; &quot;State&quot;:
+        &quot;&quot;&quot;从字典创建State对象&quot;&quot;&quot;
+        paragraphs = [Paragraph.from_dict(p_data) for p_data in data.get(&quot;paragraphs&quot;, [])]
+        
+        return cls(
+            query=data.get(&quot;query&quot;, &quot;&quot;),
+            report_title=data.get(&quot;report_title&quot;, &quot;&quot;),
+            paragraphs=paragraphs,
+            final_report=data.get(&quot;final_report&quot;, &quot;&quot;),
+            is_completed=data.get(&quot;is_completed&quot;, False),
+            created_at=data.get(&quot;created_at&quot;, datetime.now().isoformat()),
+            updated_at=data.get(&quot;updated_at&quot;, datetime.now().isoformat())
+        )
+    
+    @classmethod
+    def from_json(cls, json_str: str) -&gt; &quot;State&quot;:
+        &quot;&quot;&quot;从JSON字符串创建State对象&quot;&quot;&quot;
+        data = json.loads(json_str)
+        return cls.from_dict(data)
+    
+    def save_to_file(self, filepath: str):
+        &quot;&quot;&quot;保存状态到文件&quot;&quot;&quot;
+        with open(filepath, &#x27;w&#x27;, encoding=&#x27;utf-8&#x27;) as f:
+            f.write(self.to_json())
+    
+    @classmethod
+    def load_from_file(cls, filepath: str) -&gt; &quot;State&quot;:
+        &quot;&quot;&quot;从文件加载状态&quot;&quot;&quot;
+        with open(filepath, &#x27;r&#x27;, encoding=&#x27;utf-8&#x27;) as f:
+            json_str = f.read()
+        return cls.from_json(json_str)</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">Agent 侧的 save_report / save_state / load_state</p>
+                  <p class="source-code-meta"><code>src/agent.py</code> · L287-L322</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    def _save_report(self, report_content: str):
+        &quot;&quot;&quot;保存报告到文件&quot;&quot;&quot;
+        # 生成文件名
+        timestamp = datetime.now().strftime(&quot;%Y%m%d_%H%M%S&quot;)
+        query_safe = &quot;&quot;.join(c for c in self.state.query if c.isalnum() or c in (&#x27; &#x27;, &#x27;-&#x27;, &#x27;_&#x27;)).rstrip()
+        query_safe = query_safe.replace(&#x27; &#x27;, &#x27;_&#x27;)[:30]
+        
+        filename = f&quot;deep_search_report_{query_safe}_{timestamp}.md&quot;
+        filepath = os.path.join(self.config.output_dir, filename)
+        
+        # 保存报告
+        with open(filepath, &#x27;w&#x27;, encoding=&#x27;utf-8&#x27;) as f:
+            f.write(report_content)
+        
+        print(f&quot;报告已保存到: {filepath}&quot;)
+        
+        # 保存状态（如果配置允许）
+        if self.config.save_intermediate_states:
+            state_filename = f&quot;state_{query_safe}_{timestamp}.json&quot;
+            state_filepath = os.path.join(self.config.output_dir, state_filename)
+            self.state.save_to_file(state_filepath)
+            print(f&quot;状态已保存到: {state_filepath}&quot;)
+    
+    def get_progress_summary(self) -&gt; Dict[str, Any]:
+        &quot;&quot;&quot;获取进度摘要&quot;&quot;&quot;
+        return self.state.get_progress_summary()
+    
+    def load_state(self, filepath: str):
+        &quot;&quot;&quot;从文件加载状态&quot;&quot;&quot;
+        self.state = State.load_from_file(filepath)
+        print(f&quot;状态已从 {filepath} 加载&quot;)
+    
+    def save_state(self, filepath: str):
+        &quot;&quot;&quot;保存状态到文件&quot;&quot;&quot;
+        self.state.save_to_file(filepath)
+        print(f&quot;状态已保存到 {filepath}&quot;)</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="llm-providers"><div class="source-notes"><p class="eyebrow">Providers</p><h2>provider abstraction：为什么这个 demo 值得单独看 LLM 抽象层</h2><p class="lead">这个仓库没有做复杂多路路由，但已经把模型供应商和运行时配置拆到了独立层。</p><p>这里的 provider abstraction 做得很“薄”，但正因为薄，所以非常清晰。
+<code>BaseLLM</code> 只定义 <code>invoke()</code> 和 <code>get_default_model()</code>；
+上层节点并不关心你底下接的是 DeepSeek 还是 OpenAI。</p>
+<h3>LLM 层的价值：让节点逻辑与供应商 SDK 解耦</h3>
+<p>一旦换模型，只需要换配置和底层 wrapper，节点、prompt、状态流都不用改。
+这也是“无框架实现”里一个很重要的工程化意识：抽象要少，但抽在真正变化频繁的地方。</p><p class="section-note">这个抽象层的价值不在于花哨，而在于让 workflow 对模型供应商保持稳定。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">BaseLLM 抽象定义统一接口</p>
+                  <p class="source-code-meta"><code>src/llms/base.py</code> · L10-L47</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>class BaseLLM(ABC):
+    &quot;&quot;&quot;LLM基础抽象类&quot;&quot;&quot;
+    
+    def __init__(self, api_key: str, model_name: Optional[str] = None):
+        &quot;&quot;&quot;
+        初始化LLM客户端
+        
+        Args:
+            api_key: API密钥
+            model_name: 模型名称，如果不指定则使用默认模型
+        &quot;&quot;&quot;
+        self.api_key = api_key
+        self.model_name = model_name
+        
+    @abstractmethod
+    def invoke(self, system_prompt: str, user_prompt: str, **kwargs) -&gt; str:
+        &quot;&quot;&quot;
+        调用LLM生成回复
+        
+        Args:
+            system_prompt: 系统提示词
+            user_prompt: 用户输入
+            **kwargs: 其他参数，如temperature、max_tokens等
+            
+        Returns:
+            LLM生成的回复文本
+        &quot;&quot;&quot;
+        pass
+    
+    @abstractmethod
+    def get_default_model(self) -&gt; str:
+        &quot;&quot;&quot;
+        获取默认模型名称
+        
+        Returns:
+            默认模型名称
+        &quot;&quot;&quot;
+        pass</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">DeepSeek provider：沿用 OpenAI SDK 但切换 base_url</p>
+                  <p class="source-code-meta"><code>src/llms/deepseek.py</code> · L12-L95</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>class DeepSeekLLM(BaseLLM):
+    &quot;&quot;&quot;DeepSeek LLM实现类&quot;&quot;&quot;
+    
+    def __init__(self, api_key: Optional[str] = None, model_name: Optional[str] = None):
+        &quot;&quot;&quot;
+        初始化DeepSeek客户端
+        
+        Args:
+            api_key: DeepSeek API密钥，如果不提供则从环境变量读取
+            model_name: 模型名称，默认使用deepseek-chat
+        &quot;&quot;&quot;
+        if api_key is None:
+            api_key = os.getenv(&quot;DEEPSEEK_API_KEY&quot;)
+            if not api_key:
+                raise ValueError(&quot;DeepSeek API Key未找到！请设置DEEPSEEK_API_KEY环境变量或在初始化时提供&quot;)
+        
+        super().__init__(api_key, model_name)
+        
+        # 初始化OpenAI客户端，使用DeepSeek的endpoint
+        self.client = OpenAI(
+            api_key=self.api_key,
+            base_url=&quot;https://api.deepseek.com&quot;
+        )
+        
+        self.default_model = model_name or self.get_default_model()
+    
+    def get_default_model(self) -&gt; str:
+        &quot;&quot;&quot;获取默认模型名称&quot;&quot;&quot;
+        return &quot;deepseek-chat&quot;
+    
+    def invoke(self, system_prompt: str, user_prompt: str, **kwargs) -&gt; str:
+        &quot;&quot;&quot;
+        调用DeepSeek API生成回复
+        
+        Args:
+            system_prompt: 系统提示词
+            user_prompt: 用户输入
+            **kwargs: 其他参数，如temperature、max_tokens等
+            
+        Returns:
+            DeepSeek生成的回复文本
+        &quot;&quot;&quot;
+        try:
+            # 构建消息
+            messages = [
+                {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: system_prompt},
+                {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_prompt}
+            ]
+            
+            # 设置默认参数
+            params = {
+                &quot;model&quot;: self.default_model,
+                &quot;messages&quot;: messages,
+                &quot;temperature&quot;: kwargs.get(&quot;temperature&quot;, 0.7),
+                &quot;max_tokens&quot;: kwargs.get(&quot;max_tokens&quot;, 4000),
+                &quot;stream&quot;: False
+            }
+            
+            # 调用API
+            response = self.client.chat.completions.create(**params)
+            
+            # 提取回复内容
+            if response.choices and response.choices[0].message:
+                content = response.choices[0].message.content
+                return self.validate_response(content)
+            else:
+                return &quot;&quot;
+                
+        except Exception as e:
+            print(f&quot;DeepSeek API调用错误: {str(e)}&quot;)
+            raise e
+    
+    def get_model_info(self) -&gt; Dict[str, Any]:
+        &quot;&quot;&quot;
+        获取当前模型信息
+        
+        Returns:
+            模型信息字典
+        &quot;&quot;&quot;
+        return {
+            &quot;provider&quot;: &quot;DeepSeek&quot;,
+            &quot;model&quot;: self.default_model,
+            &quot;api_base&quot;: &quot;https://api.deepseek.com&quot;
+        }</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">OpenAI provider：保持同一 invoke 约定</p>
+                  <p class="source-code-meta"><code>src/llms/openai_llm.py</code> · L12-L90</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>class OpenAILLM(BaseLLM):
+    &quot;&quot;&quot;OpenAI LLM实现类&quot;&quot;&quot;
+    
+    def __init__(self, api_key: Optional[str] = None, model_name: Optional[str] = None):
+        &quot;&quot;&quot;
+        初始化OpenAI客户端
+        
+        Args:
+            api_key: OpenAI API密钥，如果不提供则从环境变量读取
+            model_name: 模型名称，默认使用gpt-4o-mini
+        &quot;&quot;&quot;
+        if api_key is None:
+            api_key = os.getenv(&quot;OPENAI_API_KEY&quot;)
+            if not api_key:
+                raise ValueError(&quot;OpenAI API Key未找到！请设置OPENAI_API_KEY环境变量或在初始化时提供&quot;)
+        
+        super().__init__(api_key, model_name)
+        
+        # 初始化OpenAI客户端
+        self.client = OpenAI(api_key=self.api_key)
+        self.default_model = model_name or self.get_default_model()
+    
+    def get_default_model(self) -&gt; str:
+        &quot;&quot;&quot;获取默认模型名称&quot;&quot;&quot;
+        return &quot;gpt-4o-mini&quot;
+    
+    def invoke(self, system_prompt: str, user_prompt: str, **kwargs) -&gt; str:
+        &quot;&quot;&quot;
+        调用OpenAI API生成回复
+        
+        Args:
+            system_prompt: 系统提示词
+            user_prompt: 用户输入
+            **kwargs: 其他参数，如temperature、max_tokens等
+            
+        Returns:
+            OpenAI生成的回复文本
+        &quot;&quot;&quot;
+        try:
+            # 构建消息
+            messages = [
+                {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: system_prompt},
+                {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_prompt}
+            ]
+            
+            # 设置默认参数
+            params = {
+                &quot;model&quot;: self.default_model,
+                &quot;messages&quot;: messages,
+                &quot;temperature&quot;: kwargs.get(&quot;temperature&quot;, 0.7),
+                &quot;max_tokens&quot;: kwargs.get(&quot;max_tokens&quot;, 4000)
+            }
+            
+            # 调用API
+            response = self.client.chat.completions.create(**params)
+            
+            # 提取回复内容
+            if response.choices and response.choices[0].message:
+                content = response.choices[0].message.content
+                return self.validate_response(content)
+            else:
+                return &quot;&quot;
+                
+        except Exception as e:
+            print(f&quot;OpenAI API调用错误: {str(e)}&quot;)
+            raise e
+    
+    def get_model_info(self) -&gt; Dict[str, Any]:
+        &quot;&quot;&quot;
+        获取当前模型信息
+        
+        Returns:
+            模型信息字典
+        &quot;&quot;&quot;
+        return {
+            &quot;provider&quot;: &quot;OpenAI&quot;,
+            &quot;model&quot;: self.default_model,
+            &quot;api_base&quot;: &quot;https://api.openai.com&quot;
+        }</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="search-layer"><div class="source-notes"><p class="eyebrow">Search</p><h2>Tavily 搜索层与成本控制开关</h2><p class="lead">搜索工具和运行时预算控制被放在单独一层，这让 deep search 的外部证据来源和成本旋钮都很清楚。</p><p>搜索层目前就是一个很直接的 Tavily 单后端封装：给定 query，返回标题、链接、正文摘要和相关度分数，
+然后上层再决定怎么把这些结果压缩进 summary prompt。</p>
+<h3>Tavily 在这条链路里扮演什么角色</h3>
+<p>search node 只负责“下一步搜什么”，真正把 query 变成外部证据的是 <code>tavily_search()</code>。
+这层存在的意义，就是给整个研究流程提供 grounding，让结果不只依赖模型内部记忆。</p>
+<h3>目前的 trade-off</h3>
+<p><code>src/tools/search.py</code> 的 docstring 写了“支持多种搜索引擎”，但真实实现只接了 Tavily。
+另外，summary prompt 里最终只传了裁剪后的内容文本，标题和链接没有直接参与段落写作，所以 citation 和可追溯性仍有提升空间。</p><p class="section-note">代码里的成本控制主要依赖三个配置旋钮：反思次数、单次搜索结果数、带入 prompt 的最大内容长度。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">Tavily 搜索封装与结果解析</p>
+                  <p class="source-code-meta"><code>src/tools/search.py</code> · L30-L82</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>class TavilySearch:
+    &quot;&quot;&quot;Tavily搜索客户端封装&quot;&quot;&quot;
+    
+    def __init__(self, api_key: Optional[str] = None):
+        &quot;&quot;&quot;
+        初始化Tavily搜索客户端
+        
+        Args:
+            api_key: Tavily API密钥，如果不提供则从环境变量读取
+        &quot;&quot;&quot;
+        if api_key is None:
+            api_key = os.getenv(&quot;TAVILY_API_KEY&quot;)
+            if not api_key:
+                raise ValueError(&quot;Tavily API Key未找到！请设置TAVILY_API_KEY环境变量或在初始化时提供&quot;)
+        
+        self.client = TavilyClient(api_key=api_key)
+    
+    def search(self, query: str, max_results: int = 5, include_raw_content: bool = True, 
+               timeout: int = 240) -&gt; List[SearchResult]:
+        &quot;&quot;&quot;
+        执行搜索
+        
+        Args:
+            query: 搜索查询
+            max_results: 最大结果数量
+            include_raw_content: 是否包含原始内容
+            timeout: 超时时间（秒）
+            
+        Returns:
+            搜索结果列表
+        &quot;&quot;&quot;
+        try:
+            # 调用Tavily API
+            response = self.client.search(
+                query=query,
+                max_results=max_results,
+                include_raw_content=include_raw_content,
+                timeout=timeout
+            )
+            
+            # 解析结果
+            results = []
+            if &#x27;results&#x27; in response:
+                for item in response[&#x27;results&#x27;]:
+                    result = SearchResult(
+                        title=item.get(&#x27;title&#x27;, &#x27;&#x27;),
+                        url=item.get(&#x27;url&#x27;, &#x27;&#x27;),
+                        content=item.get(&#x27;content&#x27;, &#x27;&#x27;),
+                        score=item.get(&#x27;score&#x27;)
+                    )
+                    results.append(result)
+            
+            return results</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">Config 里的反思、搜索和输出开关</p>
+                  <p class="source-code-meta"><code>src/utils/config.py</code> · L11-L35</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>@dataclass
+class Config:
+    &quot;&quot;&quot;配置类&quot;&quot;&quot;
+    # API密钥
+    deepseek_api_key: Optional[str] = None
+    openai_api_key: Optional[str] = None
+    tavily_api_key: Optional[str] = None
+    
+    # 模型配置
+    default_llm_provider: str = &quot;deepseek&quot;  # deepseek 或 openai
+    deepseek_model: str = &quot;deepseek-chat&quot;
+    openai_model: str = &quot;gpt-4o-mini&quot;
+    
+    # 搜索配置
+    max_search_results: int = 3
+    search_timeout: int = 240
+    max_content_length: int = 20000
+    
+    # Agent配置
+    max_reflections: int = 2
+    max_paragraphs: int = 5
+    
+    # 输出配置
+    output_dir: str = &quot;reports&quot;
+    save_intermediate_states: bool = True</code></pre></div>
+            </article>
+            </aside></section><section class="source-pair" id="streamlit-demo"><div class="source-notes"><p class="eyebrow">Streamlit</p><h2>Streamlit 演示界面如何把研究过程暴露给用户</h2><p class="lead">UI 层的价值不只是“能跑起来”，而是把参数、进度、段落详情和状态下载都直接展示出来。</p><p>这个 demo 的 Streamlit 页面不是简单包一层输入输出，而是把“研究参数可控、进度可见、过程可下载”都做出来了。
+对学习源码的人来说，这恰好能帮助你把后端状态对象和前端展示联系起来。</p>
+<h3>侧边栏就是运行时控制台</h3>
+<p>API Key、provider、反思次数、搜索结果数、最大内容长度都在 UI 里直接暴露，说明这个项目已经把几个关键成本开关想清楚了。</p>
+<h3>为什么没有直接调用 <code>agent.research()</code></h3>
+<p>因为页面需要逐步更新进度条，所以它选择手动调用
+<code>_generate_report_structure()</code>、<code>_initial_search_and_summary()</code>、<code>_reflection_loop()</code>
+和 <code>_generate_final_report()</code>。这在封装上不够优雅，但在 demo 体验上非常直接。</p>
+<h3>UI 把 state 的价值展示出来了</h3>
+<p>“详细信息”标签页会展开每个段落的最终内容、搜索次数、反思次数；“下载”标签页同时提供 Markdown 报告和 JSON 状态文件。
+换句话说，state 不只是后端数据结构，也是产品层面的可解释性出口。</p><p class="section-note">这个 demo 为了逐步刷新进度条，选择在 UI 层手动调多个私有方法；这是产品体验优先的取舍。</p></div><aside class="source-rail">
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">侧边栏配置：API Key、provider 和研究参数</p>
+                  <p class="source-code-meta"><code>examples/streamlit_app.py</code> · L29-L54</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>    # 侧边栏配置
+    with st.sidebar:
+        st.header(&quot;配置&quot;)
+        
+        # API密钥配置
+        st.subheader(&quot;API密钥&quot;)
+        deepseek_key = st.text_input(&quot;DeepSeek API Key&quot;, type=&quot;password&quot;, 
+                                   value=&quot;&quot;)
+        tavily_key = st.text_input(&quot;Tavily API Key&quot;, type=&quot;password&quot;,
+                                 value=&quot;&quot;)
+        
+        # 高级配置
+        st.subheader(&quot;高级配置&quot;)
+        max_reflections = st.slider(&quot;反思次数&quot;, 1, 5, 2)
+        max_search_results = st.slider(&quot;搜索结果数&quot;, 1, 10, 3)
+        max_content_length = st.number_input(&quot;最大内容长度&quot;, 1000, 50000, 20000)
+        
+        # 模型选择
+        llm_provider = st.selectbox(&quot;LLM提供商&quot;, [&quot;deepseek&quot;, &quot;openai&quot;])
+        
+        if llm_provider == &quot;deepseek&quot;:
+            model_name = st.selectbox(&quot;DeepSeek模型&quot;, [&quot;deepseek-chat&quot;])
+        else:
+            model_name = st.selectbox(&quot;OpenAI模型&quot;, [&quot;gpt-4o-mini&quot;, &quot;gpt-4o&quot;])
+            openai_key = st.text_input(&quot;OpenAI API Key&quot;, type=&quot;password&quot;,
+                                     value=&quot;&quot;)</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">execute_research()：按阶段驱动并更新进度条</p>
+                  <p class="source-code-meta"><code>examples/streamlit_app.py</code> · L132-L181</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>def execute_research(query: str, config: Config):
+    &quot;&quot;&quot;执行研究&quot;&quot;&quot;
+    try:
+        # 创建进度条
+        progress_bar = st.progress(0)
+        status_text = st.empty()
+        
+        # 初始化Agent
+        status_text.text(&quot;正在初始化Agent...&quot;)
+        agent = DeepSearchAgent(config)
+        st.session_state.agent = agent
+        
+        progress_bar.progress(10)
+        
+        # 生成报告结构
+        status_text.text(&quot;正在生成报告结构...&quot;)
+        agent._generate_report_structure(query)
+        progress_bar.progress(20)
+        
+        # 处理段落
+        total_paragraphs = len(agent.state.paragraphs)
+        for i in range(total_paragraphs):
+            status_text.text(f&quot;正在处理段落 {i+1}/{total_paragraphs}: {agent.state.paragraphs[i].title}&quot;)
+            
+            # 初始搜索和总结
+            agent._initial_search_and_summary(i)
+            progress_value = 20 + (i + 0.5) / total_paragraphs * 60
+            progress_bar.progress(int(progress_value))
+            
+            # 反思循环
+            agent._reflection_loop(i)
+            agent.state.paragraphs[i].research.mark_completed()
+            
+            progress_value = 20 + (i + 1) / total_paragraphs * 60
+            progress_bar.progress(int(progress_value))
+        
+        # 生成最终报告
+        status_text.text(&quot;正在生成最终报告...&quot;)
+        final_report = agent._generate_final_report()
+        progress_bar.progress(90)
+        
+        # 保存报告
+        status_text.text(&quot;正在保存报告...&quot;)
+        agent._save_report(final_report)
+        progress_bar.progress(100)
+        
+        status_text.text(&quot;研究完成！&quot;)
+        
+        # 显示结果
+        display_results(agent, final_report)</code></pre></div>
+            </article>
+            
+            <article class="source-code-card">
+              <div class="source-code-head">
+                <div>
+                  <p class="source-code-label">display_results()：展示段落详情、搜索历史和下载</p>
+                  <p class="source-code-meta"><code>examples/streamlit_app.py</code> · L187-L243</p>
+                </div>
+                
+              </div>
+              <div class="code-block source-code-block"><div class="code-lang">python</div><pre><code>def display_results(agent: DeepSearchAgent, final_report: str):
+    &quot;&quot;&quot;显示研究结果&quot;&quot;&quot;
+    st.header(&quot;研究结果&quot;)
+    
+    # 结果标签页
+    tab1, tab2, tab3 = st.tabs([&quot;最终报告&quot;, &quot;详细信息&quot;, &quot;下载&quot;])
+    
+    with tab1:
+        st.markdown(final_report)
+    
+    with tab2:
+        # 段落详情
+        st.subheader(&quot;段落详情&quot;)
+        for i, paragraph in enumerate(agent.state.paragraphs):
+            with st.expander(f&quot;段落 {i+1}: {paragraph.title}&quot;):
+                st.write(&quot;**预期内容:**&quot;, paragraph.content)
+                st.write(&quot;**最终内容:**&quot;, paragraph.research.latest_summary[:300] + &quot;...&quot; 
+                        if len(paragraph.research.latest_summary) &gt; 300 
+                        else paragraph.research.latest_summary)
+                st.write(&quot;**搜索次数:**&quot;, paragraph.research.get_search_count())
+                st.write(&quot;**反思次数:**&quot;, paragraph.research.reflection_iteration)
+        
+        # 搜索历史
+        st.subheader(&quot;搜索历史&quot;)
+        all_searches = []
+        for paragraph in agent.state.paragraphs:
+            all_searches.extend(paragraph.research.search_history)
+        
+        if all_searches:
+            for i, search in enumerate(all_searches):
+                with st.expander(f&quot;搜索 {i+1}: {search.query}&quot;):
+                    st.write(&quot;**URL:**&quot;, search.url)
+                    st.write(&quot;**标题:**&quot;, search.title)
+                    st.write(&quot;**内容预览:**&quot;, search.content[:200] + &quot;...&quot; if len(search.content) &gt; 200 else search.content)
+                    if search.score:
+                        st.write(&quot;**相关度评分:**&quot;, search.score)
+    
+    with tab3:
+        # 下载选项
+        st.subheader(&quot;下载报告&quot;)
+        
+        # Markdown下载
+        st.download_button(
+            label=&quot;下载Markdown报告&quot;,
+            data=final_report,
+            file_name=f&quot;deep_search_report_{datetime.now().strftime(&#x27;%Y%m%d_%H%M%S&#x27;)}.md&quot;,
+            mime=&quot;text/markdown&quot;
+        )
+        
+        # JSON状态下载
+        state_json = agent.state.to_json()
+        st.download_button(
+            label=&quot;下载状态文件&quot;,
+            data=state_json,
+            file_name=f&quot;deep_search_state_{datetime.now().strftime(&#x27;%Y%m%d_%H%M%S&#x27;)}.json&quot;,
+            mime=&quot;application/json&quot;
+        )</code></pre></div>
+            </article>
+            </aside></section><section class="report-panel" id="engineering-next"><p class="eyebrow">Engineering</p><h2>如果继续工程化，这个项目最值得补的五件事</h2><p class="lead">这里不是泛泛而谈的“加缓存、加监控”，而是直接从当前源码能看出来的下一步。</p><p>如果把这个项目继续工程化，我会优先做下面五件事，而且每一件都能直接从现有代码推出来，而不是空泛地喊“做优化”。</p>
+<h3>1. 把固定轮反思升级成“证据充分则提前停”</h3>
+<p>现在的停止条件只由 <code>max_reflections</code> 控制。可以补一个 adequacy scorer，基于当前 summary、覆盖度和新信息增量决定是否继续。</p>
+<h3>2. 真正做按步骤 checkpoint 的恢复</h3>
+<p>目前 JSON save/load 已有，但自动持久化还偏弱。可以在“结构生成后、每轮搜索后、每轮 summary 后”落盘，并记录当前 paragraph index 和 reflection index。</p>
+<h3>3. 增加搜索去重、缓存和引用保真</h3>
+<p>当前没有查询去重，也没有把 title/url 明确带进段落写作 prompt。工程化版本应该把 citation 和 evidence trace 一起补上。</p>
+<h3>4. 让配置真正影响执行</h3>
+<p><code>Config</code> 里有 <code>max_paragraphs</code>，但当前代码并没有把它用在结构截断或 prompt 控制上。这类“配置已定义但未落地”的点很适合继续收紧。</p>
+<h3>5. 给主流程提供公开回调，而不是让 UI 调私有方法</h3>
+<p>Streamlit 现在为了显示进度，直接调了多个私有方法。更稳妥的做法是对外暴露事件回调或 generator 式接口，让前端订阅状态更新。</p>
+<p>如果面试官继续问“怎么评估研究报告质量”，你可以顺着这部分回答：
+当前仓库没有正式评测器，所以更适合从覆盖度、证据可追溯性、段落完整性、重复度和成本控制这五个维度提出评估框架。</p></section>
+        
+    <section class="report-panel" id="faq">
+      <p class="eyebrow">FAQ</p>
+      <h2>高频问题</h2>
+      <p class="lead">这些问题专门围绕 DeepSearchAgent-Demo 的源码、架构取舍和面试表达整理，重点区分“当前已实现能力”和“下一步可工程化能力”。</p>
+      <div class="faq-toolbar">
+        <label class="search-field" for="faqSearch">
+          <span>FAQ 检索</span>
+          <input id="faqSearch" type="search" placeholder="输入关键词，例如 架构 / 检索 / 部署 / 性能" />
+        </label>
+        <div class="faq-actions">
+          <button class="faq-action-btn" id="faqExpandAll" type="button">全部展开</button>
+          <button class="faq-action-btn" id="faqCollapseAll" type="button">全部收起</button>
+        </div>
+      </div>
+      <div class="faq-filter-row" id="faqFilters">
+        <button class="faq-filter active" type="button" data-difficulty="all">全部</button>
+        <button class="faq-filter" type="button" data-difficulty="core">基础</button>
+        <button class="faq-filter" type="button" data-difficulty="advanced">进阶</button>
+        <button class="faq-filter" type="button" data-difficulty="deep">深挖</button>
+      </div>
+      <div class="faq-list" id="faqList">
+            <details class="faq-item" data-difficulty="core" data-search="这个项目的 deep search workflow 是怎么工作的？ agent.py workflow research() pipeline 真实代码里，这个 workflow 是一条显式串行 pipeline。research() 先调用报告结构节点生成段落规划，然后对每个段落依次执行“首次搜索 → 首次总结 …">
+              <summary>
+                <span class="faq-index">Q1</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">这个项目的 deep search workflow 是怎么工作的？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">高频基础</span>
+                    <span class="faq-pill">主流程</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>agent.py</span><span>workflow</span><span>research()</span><span>pipeline</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">真实代码里，这个 workflow 是一条显式串行 pipeline。research() 先调用报告结构节点生成段落规划，然后对每个段落依次执行“首次搜索 → 首次总结 …</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想确认你能不能把整条链路讲成一个清晰、可执行的流程，而不是只会说“用了 Agent”。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>为什么要先生成结构，再逐段搜索？</li><li>它和一次性大 prompt 搜索有什么不同？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>真实代码里，这个 workflow 是一条显式串行 pipeline。<code>research()</code> 先调用报告结构节点生成段落规划，然后对每个段落依次执行“首次搜索 → 首次总结 → 多轮反思搜索 → 反思总结”，最后把所有段落交给格式化节点生成 Markdown 报告。</p><p>它的关键不在于用了多复杂的框架，而在于先把大问题拆成段落级研究单元，再逐段补全证据。这样每段都能有自己的搜索历史、最新总结和反思次数，也更容易控制成本和追踪进度。</p>
+                <p class="faq-label">表达建议</p><p>最稳的答法是先给出 3 句主线，再补一句代码事实：当前实现的 reflection stop condition 是固定次数，不是动态充分性判断。</p>
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="core" data-search="reflection loop 为什么重要？这个仓库里是怎么实现的？ reflection agent.py search_node summary_node reflection loop 的价值是避免一次搜索就草率定稿。项目先生成某段的初始 summary，然后把这个 summary 连同段落标题和规划内容交给 reflect…">
+              <summary>
+                <span class="faq-index">Q2</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">reflection loop 为什么重要？这个仓库里是怎么实现的？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">高频基础</span>
+                    <span class="faq-pill">Reflection</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>reflection</span><span>agent.py</span><span>search_node</span><span>summary_node</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">reflection loop 的价值是避免一次搜索就草率定稿。项目先生成某段的初始 summary，然后把这个 summary 连同段落标题和规划内容交给 Reflect…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想看你是否理解“反思”不是口号，而是对搜索策略和内容覆盖的迭代机制。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>它什么时候停止？</li><li>如果要更聪明地停下来，你会怎么改？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>reflection loop 的价值是避免一次搜索就草率定稿。项目先生成某段的初始 summary，然后把这个 summary 连同段落标题和规划内容交给 <code>ReflectionNode</code>，让模型思考当前段落还缺什么，并给出新的搜索 query。补搜之后，再由 <code>ReflectionSummaryNode</code> 把新证据合并进最新段落状态。</p><p>当前代码里的停止条件很直接：<code>for reflection_i in range(self.config.max_reflections)</code>。也就是说它已经实现了“反思式研究”，但还没有实现“如果当前证据已经足够，就提前停止”的自适应逻辑。</p>
+                <p class="faq-label">表达建议</p><p>回答时要主动点出“它已经有 reflection，但仍是 fixed-count loop”，这会让你的表述更像源码 review，而不是背模板。</p>
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="core" data-search="search node、summary node、formatting node 如何协作？ nodes json contract summary formatting firstsearchnode 和 reflectionnode 只负责生成搜索 query，不直接写段落；firstsummarynode 和 reflectionsum…">
+              <summary>
+                <span class="faq-index">Q3</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">search node、summary node、formatting node 如何协作？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">高频基础</span>
+                    <span class="faq-pill">节点协作</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>nodes</span><span>JSON contract</span><span>summary</span><span>formatting</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">FirstSearchNode 和 ReflectionNode 只负责生成搜索 query，不直接写段落；FirstSummaryNode 和 ReflectionSum…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想看你是否理解节点拆分带来的职责清晰和可替换性。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>为什么不让一个节点从搜索到写作全做完？</li><li>哪个节点最适合做 A/B 实验？</li></ul>
+                <p class="faq-label">回答</p>
+                <p><code>FirstSearchNode</code> 和 <code>ReflectionNode</code> 只负责生成搜索 query，不直接写段落；<code>FirstSummaryNode</code> 和 <code>ReflectionSummaryNode</code> 负责把搜索结果变成段落内容，并写回 <code>latest_summary</code>；<code>ReportFormattingNode</code> 则在所有段落都完成后统一生成最终 Markdown 报告。</p><p>这种拆分让数据流很清楚：search 负责“找证据”，summary 负责“写内容”，formatting 负责“交付形态”。如果以后想替换搜索策略、补 citation、增加 evaluator，改动边界也更清晰。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="advanced" data-search="为什么这里强调无框架实现？ no-framework architecture agent.py prompts 这个项目强调无框架，真实含义不是“什么都不用”，而是把复杂度压回到看得见的 python 代码和 prompt contract 上。主控流程集中在 src/agent.p…">
+              <summary>
+                <span class="faq-index">Q4</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">为什么这里强调无框架实现？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">进阶追问</span>
+                    <span class="faq-pill">架构取舍</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>no-framework</span><span>architecture</span><span>agent.py</span><span>prompts</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">这个项目强调无框架，真实含义不是“什么都不用”，而是把复杂度压回到看得见的 Python 代码和 prompt contract 上。主控流程集中在 src/agent.p…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官在看你是否能说明“不用框架”带来的收益与代价，而不是把它当 slogan。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>无框架的好处是什么？代价又是什么？</li><li>什么时候你反而会引入 LangGraph？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>这个项目强调无框架，真实含义不是“什么都不用”，而是把复杂度压回到看得见的 Python 代码和 prompt contract 上。主控流程集中在 <code>src/agent.py</code>，节点责任集中在 <code>src/nodes/</code>，结构化约束集中在 <code>src/prompts/prompts.py</code>。对于学习和面试来说，这种写法特别清楚。</p><p>代价也很明显：很多工程能力要自己补，比如更细粒度的 checkpoint、动态分支、并行、回调式状态更新。如果任务越来越复杂，或者需要图式调度和更多条件分支，LangGraph 这类框架就会开始有价值。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="advanced" data-search="provider abstraction 在这个项目里有什么价值？ basellm deepseek openai provider abstraction 这里的 provider abstraction 很薄，但很有效。basellm 只规定统一的 invoke() 接口和默认模型获取方式；上层节点永远只和这个接口打交道，所…">
+              <summary>
+                <span class="faq-index">Q5</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">provider abstraction 在这个项目里有什么价值？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">进阶追问</span>
+                    <span class="faq-pill">LLM 抽象</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>BaseLLM</span><span>DeepSeek</span><span>OpenAI</span><span>provider abstraction</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">这里的 provider abstraction 很薄，但很有效。BaseLLM 只规定统一的 invoke() 接口和默认模型获取方式；上层节点永远只和这个接口打交道，所…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想确认你知道什么地方值得抽象，什么地方不需要过度设计。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>如果再加一个 Anthropic provider，你会怎么接？</li><li>这个抽象层还缺什么？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>这里的 provider abstraction 很薄，但很有效。<code>BaseLLM</code> 只规定统一的 <code>invoke()</code> 接口和默认模型获取方式；上层节点永远只和这个接口打交道，所以从 DeepSeek 切到 OpenAI，不需要改搜索节点、总结节点和状态管理。</p><p>这种设计的价值在于把变化频繁的“供应商 SDK 差异”隔离到底层，而把稳定的“研究 workflow”保留在上层。对 demo 来说这已经足够了。如果继续工程化，可以再补统一重试、限流、日志和 token 统计。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="core" data-search="state 管理解决了什么问题？当前恢复能力到什么程度？ state json resume progress state 把 query、报告标题、段落列表、最终报告、时间戳都串起来；每个段落下还有搜索历史、最新总结和反思次数。这样一来，系统既能做进度统计，也能把研究过程导出成 j…">
+              <summary>
+                <span class="faq-index">Q6</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">state 管理解决了什么问题？当前恢复能力到什么程度？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">高频基础</span>
+                    <span class="faq-pill">状态管理</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>State</span><span>JSON</span><span>resume</span><span>progress</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">State 把 query、报告标题、段落列表、最终报告、时间戳都串起来；每个段落下还有搜索历史、最新总结和反思次数。这样一来，系统既能做进度统计，也能把研究过程导出成 J…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想看你是否能准确地区分“有状态对象”和“完整断点恢复系统”。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>它现在会在每一步自动保存吗？</li><li>如果要支持长任务中断恢复，要补什么字段？</li></ul>
+                <p class="faq-label">回答</p>
+                <p><code>State</code> 把 query、报告标题、段落列表、最终报告、时间戳都串起来；每个段落下还有搜索历史、最新总结和反思次数。这样一来，系统既能做进度统计，也能把研究过程导出成 JSON 供下载或恢复。</p><p>但要讲准确：当前仓库的恢复能力更像基础设施而不是完整自动化方案。代码已经有 <code>save_to_file()</code>、<code>load_from_file()</code>、<code>save_state()</code> 和 <code>load_state()</code>，最终保存报告时也会一起落状态；不过它没有在每个 node 后自动 checkpoint，也没有记录“当前执行到第几个段落第几轮反思”。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="deep" data-search="如何评估研究报告质量？这个仓库里有正式 evaluator 吗？ evaluation report quality coverage citations 当前这个 demo 仓库没有正式的 evaluator 模块，所以不能说它已经把质量评测闭环写完了。更准确的回答是：它已经具备了构建 evaluator 所需的状态和中间结…">
+              <summary>
+                <span class="faq-index">Q7</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">如何评估研究报告质量？这个仓库里有正式 evaluator 吗？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">深挖工程</span>
+                    <span class="faq-pill">评估</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>evaluation</span><span>report quality</span><span>coverage</span><span>citations</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">当前这个 demo 仓库没有正式的 evaluator 模块，所以不能说它已经把质量评测闭环写完了。更准确的回答是：它已经具备了构建 evaluator 所需的状态和中间结…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想知道你能否把“报告写得好”拆成可观测维度，而不是只说用户感觉不错。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>哪些指标是离线评估，哪些适合在线监控？</li><li>如何衡量反思轮数是否过多？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>当前这个 demo 仓库没有正式的 evaluator 模块，所以不能说它已经把质量评测闭环写完了。更准确的回答是：它已经具备了构建 evaluator 所需的状态和中间结果，但评估逻辑仍需要补。</p><p>如果要基于现有结构做评估，我会看五个维度：段落覆盖是否匹配大纲、最终报告是否有重复和空泛内容、搜索结果能否追溯到具体证据、反思新增信息是否真的带来增量、以及单位成本下的报告质量。面试时可以再顺手补一句：这正好呼应你面试指南里提到的覆盖度、重复度和成本控制三个维度。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="advanced" data-search="如何控制搜索成本和反思轮数？ config max_reflections max_search_results max_content_length 当前代码里最直接的三个成本旋钮都在 config：max_reflections 控制每段最多反思几轮，max_search_results 控制每次 tavily 返回多…">
+              <summary>
+                <span class="faq-index">Q8</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">如何控制搜索成本和反思轮数？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">进阶追问</span>
+                    <span class="faq-pill">成本控制</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>Config</span><span>max_reflections</span><span>max_search_results</span><span>max_content_length</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">当前代码里最直接的三个成本旋钮都在 Config：max_reflections 控制每段最多反思几轮，max_search_results 控制每次 Tavily 返回多…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想看你是否能把架构设计和成本开关对应起来。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>哪几个参数最直接影响成本？</li><li>如果效果下降，你会优先调哪个？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>当前代码里最直接的三个成本旋钮都在 <code>Config</code>：<code>max_reflections</code> 控制每段最多反思几轮，<code>max_search_results</code> 控制每次 Tavily 返回多少结果，<code>max_content_length</code> 控制带入 summary prompt 的内容长度。它们分别影响搜索调用次数、单次搜索规模和 prompt token 体积。</p><p>不过这还只是静态预算控制。工程化版本还可以补搜索去重、重复 query 惩罚、基于增量信息的 early stop，甚至为不同段落设不同预算。当前 demo 的优点是已经把关键开关暴露出来了，缺点是还没有自适应策略。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="core" data-search="为什么这里选择 tavily？tavily 在整条链路里扮演什么角色？ tavily search evidence grounding tavily 是这个 demo 的外部检索层，也就是 deep search 能接触真实世界信息的入口。搜索节点只负责产生 query，真正把 query 变成证据的是 t…">
+              <summary>
+                <span class="faq-index">Q9</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">为什么这里选择 Tavily？Tavily 在整条链路里扮演什么角色？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">高频基础</span>
+                    <span class="faq-pill">搜索工具</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>Tavily</span><span>search</span><span>evidence</span><span>grounding</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">Tavily 是这个 demo 的外部检索层，也就是 deep search 能接触真实世界信息的入口。搜索节点只负责产生 query，真正把 query 变成证据的是 t…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想确认你理解这个项目的“外部事实来源”到底来自哪里。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>如果 Tavily 不可用怎么办？</li><li>为什么 summary prompt 里只传 content，不传 URL？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>Tavily 是这个 demo 的外部检索层，也就是 deep search 能接触真实世界信息的入口。搜索节点只负责产生 query，真正把 query 变成证据的是 <code>tavily_search()</code>：它返回标题、链接、正文摘要和相关度分数，再由上层把内容整理进 summary prompt。</p><p>从源码看，当前实现只接了 Tavily 一个后端，所以它的优点是简单直接，缺点是可用性和后备策略比较单一。另一个细节是：summary prompt 最终只拿到裁剪后的内容文本，URL 和标题没有被明确带进去，因此 grounding 的可追溯性还可以继续加强。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="deep" data-search="streamlit demo 为什么不直接调用 public research()，而要手动拆步骤？ streamlit private methods progress ux 因为页面要逐步刷新进度条和状态文本，而当前 research() 是一个一次性跑到底的方法，不会在每个阶段把中间进展暴露给 ui。于是 streamlit 选择直接调 _g…">
+              <summary>
+                <span class="faq-index">Q10</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">Streamlit demo 为什么不直接调用 public research()，而要手动拆步骤？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">深挖工程</span>
+                    <span class="faq-pill">前后端接口</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>Streamlit</span><span>private methods</span><span>progress</span><span>UX</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">因为页面要逐步刷新进度条和状态文本，而当前 research() 是一个一次性跑到底的方法，不会在每个阶段把中间进展暴露给 UI。于是 Streamlit 选择直接调 _g…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想看你是否能从产品体验反推接口设计问题。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>这种做法有什么风险？</li><li>如果要保持封装性，你会怎么改？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>因为页面要逐步刷新进度条和状态文本，而当前 <code>research()</code> 是一个一次性跑到底的方法，不会在每个阶段把中间进展暴露给 UI。于是 Streamlit 选择直接调 <code>_generate_report_structure()</code>、<code>_initial_search_and_summary()</code>、<code>_reflection_loop()</code> 和 <code>_generate_final_report()</code>，这样用户能看到更细的进度反馈。</p><p>这能换来更好的 demo 体验，但代价是 UI 依赖了私有方法，封装边界被打破。更理想的工程化方案是让 Agent 对外暴露回调、事件流或者 generator 接口，让前端既能拿到阶段性进度，又不用知道内部私有方法名。</p>
+                
+              </div>
+            </details>
+            
+            <details class="faq-item" data-difficulty="deep" data-search="如果要继续工程化，你会怎么优化这个项目？ optimization resume cache evaluation citations 我会先做四个高优先级改造：第一，补按节点 checkpoint 的自动持久化和 resume；第二，给 reflection loop 增加 adequacy 判断，支持提…">
+              <summary>
+                <span class="faq-index">Q11</span>
+                <span class="faq-summary-copy">
+                  <span class="faq-question">如果要继续工程化，你会怎么优化这个项目？</span>
+                  <span class="faq-summary-meta">
+                    <span class="faq-pill">深挖工程</span>
+                    <span class="faq-pill">演进方向</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="faq-body">
+                <div class="faq-chips"><span>optimization</span><span>resume</span><span>cache</span><span>evaluation</span><span>citations</span></div>
+                <p class="faq-label">30 秒快答</p>
+                <p class="faq-quick-answer">我会先做四个高优先级改造：第一，补按节点 checkpoint 的自动持久化和 resume；第二，给 reflection loop 增加 adequacy 判断，支持提…</p>
+                <p class="faq-label">面试官想听什么</p><p class="faq-intent">面试官想看你能不能从现有代码出发给出有优先级的改造路线。</p>
+                <p class="faq-label">可能的追问</p><ul class="faq-followups"><li>你会先做哪一项？为什么？</li><li>哪些优化最容易带来可感知收益？</li></ul>
+                <p class="faq-label">回答</p>
+                <p>我会先做四个高优先级改造：第一，补按节点 checkpoint 的自动持久化和 resume；第二，给 reflection loop 增加 adequacy 判断，支持提前停止；第三，引入搜索去重、缓存和 citation 追踪；第四，给最终报告增加 evaluator 或至少离线评测脚本。这样一来，这个 demo 就能从“可展示”走向“可运行更久、更稳、更可解释”。</p><p>之后再考虑更偏架构层的升级，比如公开事件接口替代 UI 调私有方法、让 <code>max_paragraphs</code> 真正参与结构生成控制、把 prompt 和模型调用统一做日志与 token 统计。优先级的核心原则是：先补可靠性和可解释性，再补抽象层的优雅度。</p>
+                
+              </div>
+            </details>
+            </div>
+    </section>
+    
+        
+    <section class="report-panel" id="glossary">
+      <p class="eyebrow">Glossary</p>
+      <h2>术语表</h2>
+      <p class="lead">这里收录的是这份 DeepSearchAgent-Demo 报告最常见的核心术语，便于你在读源码、准备面试和解释架构时快速对照。</p>
+      <div class="glossary-toolbar-row">
+        <label class="search-field" for="glossarySearch">
+          <span>术语检索</span>
+          <input id="glossarySearch" type="search" placeholder="输入术语，例如 pipeline / cache / scheduler / component" />
+        </label>
+      </div>
+      <div class="glossary-filter-row" id="glossaryFilters"><button class="glossary-filter active" type="button" data-category="all">全部</button><button class="glossary-filter" type="button" data-category="workflow">Workflow</button><button class="glossary-filter" type="button" data-category="evidence">Evidence</button><button class="glossary-filter" type="button" data-category="state">State</button><button class="glossary-filter" type="button" data-category="architecture">Architecture</button><button class="glossary-filter" type="button" data-category="interface">Interface</button><button class="glossary-filter" type="button" data-category="output">Output</button></div>
+      <div class="glossary-grid" id="glossaryGrid">
+        <button class="glossary-card" type="button" data-term="Deep Search" data-category="workflow">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Workflow</span>
+            <span class="glossary-term">Deep Search</span>
+          </span>
+          <span class="glossary-brief">先规划结构，再分段搜索、反思和整合报告的研究式流程。</span>
+          <span class="glossary-scene">在这个项目里，它具体落成了 report structure、first search、summary、reflection 和 final formatting 的串行 pipeline。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Reflection" data-category="workflow">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Workflow</span>
+            <span class="glossary-term">Reflection</span>
+          </span>
+          <span class="glossary-brief">根据当前段落已有内容，判断还缺什么并补搜的新一轮研究。</span>
+          <span class="glossary-scene">这里的 reflection 已经实现，但停止条件是固定轮数，不是自适应充分性判断。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Search Query Generation" data-category="workflow">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Workflow</span>
+            <span class="glossary-term">Search Query Generation</span>
+          </span>
+          <span class="glossary-brief">把段落目标转成可执行的网络搜索 query。</span>
+          <span class="glossary-scene">FirstSearchNode 和 ReflectionNode 都只负责产出 query 与 reasoning，不直接产出段落正文。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Section Summary" data-category="workflow">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Workflow</span>
+            <span class="glossary-term">Section Summary</span>
+          </span>
+          <span class="glossary-brief">某个段落在当前研究阶段的最新写作结果。</span>
+          <span class="glossary-scene">Research.latest_summary 是每个段落最关键的可变状态，最终报告就是由这些 summary 汇总而成。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Research Outline" data-category="workflow">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Workflow</span>
+            <span class="glossary-term">Research Outline</span>
+          </span>
+          <span class="glossary-brief">在真正搜索之前先规划报告包含哪些段落。</span>
+          <span class="glossary-scene">ReportStructureNode 会把 query 转成最多五个段落，并写入 State.paragraphs。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Search Grounding" data-category="evidence">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Evidence</span>
+            <span class="glossary-term">Search Grounding</span>
+          </span>
+          <span class="glossary-brief">让最终内容建立在真实外部检索结果上，而不是只靠模型记忆。</span>
+          <span class="glossary-scene">这个项目通过 Tavily 搜索把网页内容带入 summary prompt，但目前 citation 和链接追踪还可以继续加强。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="State Persistence" data-category="state">
+          <span class="glossary-card-head">
+            <span class="glossary-category">State</span>
+            <span class="glossary-term">State Persistence</span>
+          </span>
+          <span class="glossary-brief">把研究过程保存成可序列化 JSON，便于查看、下载和恢复。</span>
+          <span class="glossary-scene">这里已经支持 to_json、save_to_file 和 load_from_file，但自动 checkpoint 仍然偏轻量。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Recovery / Resume" data-category="state">
+          <span class="glossary-card-head">
+            <span class="glossary-category">State</span>
+            <span class="glossary-term">Recovery / Resume</span>
+          </span>
+          <span class="glossary-brief">从已经保存的研究状态继续执行，而不是从头开始。</span>
+          <span class="glossary-scene">当前仓库已经提供 load_state/save_state 接口，但还没有把“当前运行到哪一步”做成完整自动恢复流程。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Provider Abstraction" data-category="architecture">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Architecture</span>
+            <span class="glossary-term">Provider Abstraction</span>
+          </span>
+          <span class="glossary-brief">用统一接口屏蔽不同模型供应商的调用细节。</span>
+          <span class="glossary-scene">BaseLLM、DeepSeekLLM 和 OpenAILLM 让节点逻辑与具体供应商解耦。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Tavily" data-category="evidence">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Evidence</span>
+            <span class="glossary-term">Tavily</span>
+          </span>
+          <span class="glossary-brief">这个项目当前唯一接入的网络搜索服务。</span>
+          <span class="glossary-scene">search.py 里的 TavilySearch 封装为整条研究链路提供真实世界证据来源。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Streamlit" data-category="interface">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Interface</span>
+            <span class="glossary-term">Streamlit</span>
+          </span>
+          <span class="glossary-brief">项目提供的交互式 Web 演示界面。</span>
+          <span class="glossary-scene">这个仓库用 Streamlit 暴露参数配置、进度条、段落详情和报告/状态下载能力。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Markdown Report" data-category="output">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Output</span>
+            <span class="glossary-term">Markdown Report</span>
+          </span>
+          <span class="glossary-brief">整个研究流程的最终交付形态。</span>
+          <span class="glossary-scene">ReportFormattingNode 负责把每个段落的 latest_summary 整合成最终 Markdown，并在失败时手动兜底。</span>
+        </button>
+        
+        <button class="glossary-card" type="button" data-term="Prompt Contract" data-category="architecture">
+          <span class="glossary-card-head">
+            <span class="glossary-category">Architecture</span>
+            <span class="glossary-term">Prompt Contract</span>
+          </span>
+          <span class="glossary-brief">把每个节点的输入输出写成结构化约束的做法。</span>
+          <span class="glossary-scene">prompts.py 中的 schema 和系统提示词，实际上承担了这套无框架 pipeline 的“轻量协议层”角色。</span>
+        </button>
+        </div>
+    </section>
+    
+        <div class="footer" style="margin-top:24px; color:#6b7280; font-size:13px;">Offline HTML report generated from the local DeepSearchAgent-Demo clone. Fonts and screenshots are served from local files.</div>
+      </main>
+    </section>
+  </div>
+  <a class="action-btn top-link" id="topLink" href="#top">回到顶部</a>
+  <div class="glossary-drawer" id="glossaryDrawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close-drawer="true"></div>
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭术语抽屉">×</button>
+      <p class="eyebrow">术语解释</p>
+      <div><span class="drawer-chip" id="drawerCategory">Glossary</span></div>
+      <h3 id="drawerTitle">Glossary</h3>
+      <p id="drawerBrief"></p>
+      <div class="drawer-section"><h4>定义</h4><p id="drawerDefinition"></p></div>
+      <div class="drawer-section"><h4>在当前项目里</h4><p id="drawerProject"></p></div>
+      <div class="drawer-section"><h4>相关术语</h4><div id="drawerRelated" style="display:flex; flex-wrap:wrap; gap:8px;"></div></div>
+      <div class="section-note" id="drawerNote">提示：点击正文术语或选中文本后点“解释”，都可以打开这里。</div>
+    </aside>
+  </div>
+  <div class="selection-toolbar" id="selectionToolbar" hidden>
+    <button type="button" data-action="explain">解释</button>
+    <button type="button" data-action="find">页内搜索</button>
+    <button type="button" data-action="web">外部搜索</button>
+  </div>
+  <div class="toast" id="pageToast"></div>
+  <script id="glossary-data" type="application/json">[{"term": "Deep Search", "aliases": ["deep search workflow", "深度搜索"], "category": "workflow", "category_label": "Workflow", "brief": "先规划结构，再分段搜索、反思和整合报告的研究式流程。", "definition": "Deep Search 不是一次性搜索，而是把问题拆成多个研究段落，通过多轮检索和内容迭代，逐步构建更完整的回答。", "project_meaning": "在这个项目里，它具体落成了 report structure、first search、summary、reflection 和 final formatting 的串行 pipeline。", "related": ["Reflection", "Research outline", "Section summary"]}, {"term": "Reflection", "aliases": ["reflection loop", "反思循环"], "category": "workflow", "category_label": "Workflow", "brief": "根据当前段落已有内容，判断还缺什么并补搜的新一轮研究。", "definition": "Reflection 是让模型回看当前草稿，发现信息缺口，再生成新的搜索 query 的过程。", "project_meaning": "这里的 reflection 已经实现，但停止条件是固定轮数，不是自适应充分性判断。", "related": ["Deep Search", "Search query generation", "State persistence"]}, {"term": "Search Query Generation", "aliases": ["search_query", "查询生成"], "category": "workflow", "category_label": "Workflow", "brief": "把段落目标转成可执行的网络搜索 query。", "definition": "Search query generation 是让 LLM 根据段落标题、规划内容或当前 summary 生成最合适的检索语句。", "project_meaning": "FirstSearchNode 和 ReflectionNode 都只负责产出 query 与 reasoning，不直接产出段落正文。", "related": ["Tavily", "Reflection", "Search grounding"]}, {"term": "Section Summary", "aliases": ["latest_summary", "段落总结"], "category": "workflow", "category_label": "Workflow", "brief": "某个段落在当前研究阶段的最新写作结果。", "definition": "Section summary 是基于搜索结果写出的段落内容，会随着反思补搜不断更新。", "project_meaning": "Research.latest_summary 是每个段落最关键的可变状态，最终报告就是由这些 summary 汇总而成。", "related": ["Reflection", "Markdown report", "State persistence"]}, {"term": "Research Outline", "aliases": ["report structure", "研究大纲"], "category": "workflow", "category_label": "Workflow", "brief": "在真正搜索之前先规划报告包含哪些段落。", "definition": "Research outline 是对用户问题的结构化拆解，用来决定后续要分别研究哪些维度。", "project_meaning": "ReportStructureNode 会把 query 转成最多五个段落，并写入 State.paragraphs。", "related": ["Deep Search", "State persistence", "Prompt contract"]}, {"term": "Search Grounding", "aliases": ["grounding", "证据落地"], "category": "evidence", "category_label": "Evidence", "brief": "让最终内容建立在真实外部检索结果上，而不是只靠模型记忆。", "definition": "Grounding 的核心是引入外部证据，让模型回答有可追踪的信息来源。", "project_meaning": "这个项目通过 Tavily 搜索把网页内容带入 summary prompt，但目前 citation 和链接追踪还可以继续加强。", "related": ["Tavily", "Section summary", "Markdown report"]}, {"term": "State Persistence", "aliases": ["JSON persistence", "状态持久化"], "category": "state", "category_label": "State", "brief": "把研究过程保存成可序列化 JSON，便于查看、下载和恢复。", "definition": "State persistence 指的是把运行过程中的结构化状态对象写入文件或数据库，以便后续恢复或调试。", "project_meaning": "这里已经支持 to_json、save_to_file 和 load_from_file，但自动 checkpoint 仍然偏轻量。", "related": ["Recovery / Resume", "State", "Streamlit"]}, {"term": "Recovery / Resume", "aliases": ["resume", "断点恢复"], "category": "state", "category_label": "State", "brief": "从已经保存的研究状态继续执行，而不是从头开始。", "definition": "Resume 指的是程序中断后重新加载先前保存的状态，并从中间位置继续执行。", "project_meaning": "当前仓库已经提供 load_state/save_state 接口，但还没有把“当前运行到哪一步”做成完整自动恢复流程。", "related": ["State persistence", "Deep Search", "Progress"]}, {"term": "Provider Abstraction", "aliases": ["BaseLLM", "provider layer"], "category": "architecture", "category_label": "Architecture", "brief": "用统一接口屏蔽不同模型供应商的调用细节。", "definition": "Provider abstraction 指把不同 LLM SDK 的差异藏到底层，让上层节点只依赖统一接口。", "project_meaning": "BaseLLM、DeepSeekLLM 和 OpenAILLM 让节点逻辑与具体供应商解耦。", "related": ["DeepSeek", "OpenAI", "Config"]}, {"term": "Tavily", "aliases": ["Tavily search", "搜索后端"], "category": "evidence", "category_label": "Evidence", "brief": "这个项目当前唯一接入的网络搜索服务。", "definition": "Tavily 是面向 AI 应用的搜索 API，可以返回标题、链接、正文摘要和相关度分数。", "project_meaning": "search.py 里的 TavilySearch 封装为整条研究链路提供真实世界证据来源。", "related": ["Search grounding", "Search Query Generation", "Config"]}, {"term": "Streamlit", "aliases": ["streamlit_app", "Web demo"], "category": "interface", "category_label": "Interface", "brief": "项目提供的交互式 Web 演示界面。", "definition": "Streamlit 是一个快速构建 Python 数据应用和 AI demo 的 Web 框架。", "project_meaning": "这个仓库用 Streamlit 暴露参数配置、进度条、段落详情和报告/状态下载能力。", "related": ["State persistence", "Markdown report", "Progress"]}, {"term": "Markdown Report", "aliases": ["final_report", "研究报告"], "category": "output", "category_label": "Output", "brief": "整个研究流程的最终交付形态。", "definition": "Markdown report 是将多个段落研究结果组织成结构化文档的一种轻量交付格式。", "project_meaning": "ReportFormattingNode 负责把每个段落的 latest_summary 整合成最终 Markdown，并在失败时手动兜底。", "related": ["Section summary", "ReportFormattingNode", "State"]}, {"term": "Prompt Contract", "aliases": ["JSON Schema", "提示词契约"], "category": "architecture", "category_label": "Architecture", "brief": "把每个节点的输入输出写成结构化约束的做法。", "definition": "Prompt contract 强调提示词不仅描述任务，还显式定义可解析的输入输出结构。", "project_meaning": "prompts.py 中的 schema 和系统提示词，实际上承担了这套无框架 pipeline 的“轻量协议层”角色。", "related": ["Provider abstraction", "Research outline", "Section summary"]}]</script>
+  <script>
+(function () {
+  const glossaryNode = document.getElementById('glossary-data');
+  const glossaryData = glossaryNode ? JSON.parse(glossaryNode.textContent) : [];
+  const glossarySearch = document.getElementById('glossarySearch');
+  const glossaryGrid = document.getElementById('glossaryGrid');
+  const glossaryFilters = document.getElementById('glossaryFilters');
+  const faqSearch = document.getElementById('faqSearch');
+  const faqFilters = document.getElementById('faqFilters');
+  const faqList = document.getElementById('faqList');
+  const faqExpandAll = document.getElementById('faqExpandAll');
+  const faqCollapseAll = document.getElementById('faqCollapseAll');
+  const toast = document.getElementById('pageToast');
+  const selectionToolbar = document.getElementById('selectionToolbar');
+  const drawer = document.getElementById('glossaryDrawer');
+  const drawerCategory = document.getElementById('drawerCategory');
+  const drawerTitle = document.getElementById('drawerTitle');
+  const drawerBrief = document.getElementById('drawerBrief');
+  const drawerDefinition = document.getElementById('drawerDefinition');
+  const drawerProject = document.getElementById('drawerProject');
+  const drawerRelated = document.getElementById('drawerRelated');
+  const drawerNote = document.getElementById('drawerNote');
+  const topLink = document.getElementById('topLink');
+  const aliasLookup = Object.create(null);
+  let currentSelectionText = '';
+  let activeGlossaryCategory = 'all';
+  let activeFaqDifficulty = 'all';
+  let toastTimer = null;
+
+  function normalizeTerm(value) {
+    return (value || '').toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+  }
+
+  glossaryData.forEach((item) => {
+    [item.term].concat(item.aliases || []).forEach((alias) => {
+      aliasLookup[normalizeTerm(alias)] = item;
+    });
+  });
+
+  function showToast(message) {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 1600);
+  }
+
+  function escapeHtml(value) {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightPythonCode(text) {
+    let source = escapeHtml(text);
+    const placeholders = [];
+    function preserve(regex, className) {
+      source = source.replace(regex, (match) => {
+        const key = `__CODETOKEN${placeholders.length}__`;
+        placeholders.push(`<span class="${className}">${match}</span>`);
+        return key;
+      });
+    }
+    preserve(/("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, 'tok-string');
+    preserve(/#.*/g, 'tok-comment');
+    source = source.replace(/\b(def|class)\s+([A-Za-z_][A-Za-z0-9_]*)/g, (_m, kw, name) => `<span class="tok-keyword">${kw}</span> <span class="tok-function">${name}</span>`);
+    source = source.replace(/\b(async|await|return|if|else|elif|for|while|try|except|finally|raise|import|from|as|with|in|is|not|and|or|pass|continue|break|yield|lambda|global|nonlocal|assert|del)\b/g, '<span class="tok-keyword">$1</span>');
+    source = source.replace(/\b(True|False|None)\b/g, '<span class="tok-constant">$1</span>');
+    source = source.replace(/\b(self)\b/g, '<span class="tok-variable">$1</span>');
+    source = source.replace(/\b([A-Z][A-Za-z0-9_]+)(?=\s*[(:])/g, '<span class="tok-type">$1</span>');
+    source = source.replace(/(@[A-Za-z_][A-Za-z0-9_\.]*)/g, '<span class="tok-decorator">$1</span>');
+    source = source.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-number">$1</span>');
+    return source.replace(/__CODETOKEN(\d+)__/g, (_m, index) => placeholders[Number(index)]);
+  }
+
+  function renderCodeLines(rawText, lang, lineNotes) {
+    const normalizedText = rawText.replace(/\u00a0/g, ' ');
+    const lines = normalizedText.split(String.fromCharCode(10));
+    if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+    return lines.map((originalLine, index) => {
+      const expandedLine = originalLine.replace(/\t/g, '    ');
+      const indentMatch = expandedLine.match(/^\s*/);
+      const indentChars = indentMatch ? indentMatch[0].length : 0;
+      const visiblePart = expandedLine.slice(indentChars);
+      const rendered = lang === 'python' ? highlightPythonCode(visiblePart) : escapeHtml(visiblePart || ' ');
+      const note = Array.isArray(lineNotes) ? (lineNotes[index] || '') : '';
+      const noteHtml = note ? `${rendered && rendered !== '&nbsp;' ? '  ' : ''}<span class="line-inline-note"># ${escapeHtml(note)}</span>` : '';
+      return `<span class="code-line"><span class="line-no">${index + 1}</span><span class="line-content" style="--indent-ch:${indentChars};">${rendered || '&nbsp;'}${noteHtml}</span></span>`;
+    }).join('');
+  }
+
+  document.querySelectorAll('.code-block').forEach((block) => {
+    const code = block.querySelector('pre code');
+    if (!code || code.dataset.highlighted === 'true') return;
+    const langNode = block.querySelector('.code-lang');
+    const lang = langNode ? langNode.textContent.trim().toLowerCase() : '';
+    const text = code.textContent.replace(/\u00a0/g, ' ');
+    let lineNotes = null;
+    if (code.dataset.lineNotes) {
+      try { lineNotes = JSON.parse(code.dataset.lineNotes); } catch (_error) {}
+    }
+    code.dataset.rawText = text;
+    code.innerHTML = renderCodeLines(text, lang, lineNotes);
+    code.dataset.highlighted = 'true';
+    if (!block.querySelector('.copy-btn')) {
+      const btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.type = 'button';
+      btn.textContent = '复制代码';
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.dataset.rawText || code.innerText);
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+        } catch (_error) {
+          btn.textContent = '复制失败';
+          setTimeout(() => { btn.textContent = '复制代码'; }, 1600);
+        }
+      });
+      block.appendChild(btn);
+    }
+  });
+
+  const toc = document.getElementById('toc');
+  const targets = [];
+  if (toc) {
+    document.querySelectorAll('.main h2, .main h3').forEach((heading) => {
+      const parentSection = heading.parentElement && heading.parentElement.matches('section[id]') ? heading.parentElement : null;
+      const targetId = heading.id || (parentSection ? parentSection.id : '');
+      if (!targetId) return;
+      targets.push({ id: targetId, label: heading.textContent.trim(), level: heading.tagName === 'H2' ? 'l1' : 'l2', element: heading.id ? heading : parentSection });
+    });
+    const links = targets.map((target) => {
+      const link = document.createElement('a');
+      link.className = 'toc-item ' + target.level;
+      link.href = '#' + target.id;
+      link.textContent = target.label;
+      toc.appendChild(link);
+      return link;
+    });
+    function activateToc(id) {
+      links.forEach((link) => link.classList.toggle('active', link.getAttribute('href') === '#' + id));
+    }
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (!visible.length) return;
+        visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        activateToc(visible[0].target.id);
+      }, { rootMargin: '-16% 0px -70% 0px', threshold: 0.01 });
+      targets.forEach((target) => observer.observe(target.element));
+    }
+  }
+
+  function findGlossaryEntry(term) {
+    const normalized = normalizeTerm(term);
+    if (aliasLookup[normalized]) return aliasLookup[normalized];
+    return glossaryData.find((item) => {
+      if (normalizeTerm(item.term).includes(normalized) || normalized.includes(normalizeTerm(item.term))) return true;
+      return (item.aliases || []).some((alias) => {
+        const aliasNorm = normalizeTerm(alias);
+        return aliasNorm.includes(normalized) || normalized.includes(aliasNorm);
+      });
+    }) || null;
+  }
+
+  function openGlossary(term) {
+    if (!drawer) return;
+    const entry = findGlossaryEntry(term);
+    if (entry) {
+      drawerCategory.textContent = entry.category_label || 'Glossary';
+      drawerTitle.textContent = entry.term;
+      drawerBrief.textContent = entry.brief || '';
+      drawerDefinition.textContent = entry.definition || '';
+      drawerProject.textContent = entry.project_meaning || entry.project || '这个词在当前项目里可以看成一个局部结构或机制。';
+      drawerRelated.innerHTML = '';
+      (entry.related || []).forEach((text) => {
+        const chip = document.createElement('span');
+        chip.className = 'drawer-chip';
+        chip.textContent = text;
+        drawerRelated.appendChild(chip);
+      });
+      drawerNote.textContent = entry.note || '提示：正文点击术语，或选中文本后点击“解释”，都可以打开这里。';
+    } else {
+      drawerCategory.textContent = '未收录';
+      drawerTitle.textContent = term;
+      drawerBrief.textContent = '当前 glossary 暂未收录该词';
+      drawerDefinition.textContent = '你可以先结合所在段落理解它在当前项目中的局部意义，再用页内搜索或外部搜索继续确认。';
+      drawerProject.textContent = '如果它是项目专有词，建议补到 glossary 数据里，保持页面壳不变、只更新内容层。';
+      drawerRelated.innerHTML = '';
+      drawerNote.textContent = '提示：未收录不代表不重要，只是当前模板数据里还没有这条。';
+    }
+    drawer.classList.add('open');
+  }
+
+  function closeGlossary() {
+    if (drawer) drawer.classList.remove('open');
+  }
+
+  if (drawer) {
+    drawer.addEventListener('click', (event) => {
+      if (event.target.matches('[data-close-drawer="true"]')) closeGlossary();
+    });
+  }
+  const drawerClose = document.getElementById('drawerClose');
+  if (drawerClose) drawerClose.addEventListener('click', closeGlossary);
+
+  function applyGlossaryFilters() {
+    if (!glossaryGrid) return;
+    const query = normalizeTerm(glossarySearch ? glossarySearch.value : '');
+    let visibleCount = 0;
+    Array.from(glossaryGrid.querySelectorAll('.glossary-card')).forEach((card) => {
+      const term = card.getAttribute('data-term') || '';
+      const category = card.getAttribute('data-category') || '';
+      const entry = findGlossaryEntry(term);
+      const haystack = [
+        entry ? entry.term : term,
+        entry ? entry.brief || '' : '',
+        entry ? entry.definition || '' : '',
+        entry ? entry.project_meaning || entry.project || '' : ''
+      ].concat(entry ? entry.aliases || [] : []).join(' ').toLowerCase();
+      const categoryMatched = activeGlossaryCategory === 'all' || category === activeGlossaryCategory;
+      const queryMatched = !query || haystack.includes(query);
+      const matched = categoryMatched && queryMatched;
+      card.hidden = !matched;
+      if (matched) visibleCount += 1;
+    });
+    if ((query || activeGlossaryCategory !== 'all') && visibleCount === 0) showToast('当前筛选条件下没有匹配术语');
+  }
+
+  if (glossarySearch) glossarySearch.addEventListener('input', applyGlossaryFilters);
+  if (glossaryFilters) {
+    glossaryFilters.addEventListener('click', (event) => {
+      const button = event.target.closest('.glossary-filter');
+      if (!button) return;
+      activeGlossaryCategory = button.getAttribute('data-category') || 'all';
+      Array.from(glossaryFilters.querySelectorAll('.glossary-filter')).forEach((item) => item.classList.toggle('active', item === button));
+      applyGlossaryFilters();
+    });
+  }
+  if (glossaryGrid) {
+    glossaryGrid.addEventListener('click', (event) => {
+      const card = event.target.closest('.glossary-card');
+      if (card) openGlossary(card.getAttribute('data-term'));
+    });
+  }
+
+  function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  const aliasList = [];
+  glossaryData.forEach((item) => [item.term].concat(item.aliases || []).forEach((alias) => { if (!aliasList.includes(alias)) aliasList.push(alias); }));
+  aliasList.sort((a, b) => b.length - a.length);
+  const patternParts = [];
+  const asciiAliases = aliasList.filter((alias) => /^[\x00-\x7F]+$/.test(alias));
+  const nonAsciiAliases = aliasList.filter((alias) => !/^[\x00-\x7F]+$/.test(alias));
+  if (asciiAliases.length) patternParts.push('\\b(?:' + asciiAliases.map(escapeRegExp).join('|') + ')\\b');
+  if (nonAsciiAliases.length) patternParts.push('(?:' + nonAsciiAliases.map(escapeRegExp).join('|') + ')');
+  const aliasPattern = patternParts.length ? new RegExp(patternParts.join('|'), 'gi') : null;
+
+  function autoLinkGlossaryTerms(root) {
+    if (!aliasPattern || !root) return;
+    const linkedTermsByBlock = new WeakMap();
+    function shouldSkip(node) {
+      const parent = node.parentElement;
+      if (!parent || !node.nodeValue || !node.nodeValue.trim()) return true;
+      return !!parent.closest('script, style, code, pre, a, button, input, textarea, summary, h1, h2, h3, h4, h5, h6, .sidebar, .hero, .glossary-card, .glossary-drawer, .selection-toolbar, .code-block');
+    }
+    function block(node) {
+      return node.parentElement ? node.parentElement.closest('p, li, blockquote, td, th, summary, .lead, .section-note') : null;
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (shouldSkip(node)) return NodeFilter.FILTER_REJECT;
+        aliasPattern.lastIndex = 0;
+        return aliasPattern.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      const text = node.nodeValue;
+      const container = block(node);
+      let linkedTerms = container ? linkedTermsByBlock.get(container) : null;
+      if (!linkedTerms) {
+        linkedTerms = new Set();
+        if (container) linkedTermsByBlock.set(container, linkedTerms);
+      }
+      aliasPattern.lastIndex = 0;
+      const fragment = document.createDocumentFragment();
+      let lastIndex = 0;
+      let matched = false;
+      text.replace(aliasPattern, (match, offset) => {
+        const normalizedMatch = normalizeTerm(match);
+        fragment.appendChild(document.createTextNode(text.slice(lastIndex, offset)));
+        if (linkedTerms.has(normalizedMatch)) {
+          fragment.appendChild(document.createTextNode(match));
+        } else {
+          matched = true;
+          linkedTerms.add(normalizedMatch);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'term-inline';
+          const entry = findGlossaryEntry(match);
+          button.setAttribute('data-term', entry ? entry.term : match);
+          button.textContent = match;
+          fragment.appendChild(button);
+        }
+        lastIndex = offset + match.length;
+      });
+      if (!matched) return;
+      fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+      node.parentNode.replaceChild(fragment, node);
+    });
+  }
+
+  const main = document.querySelector('.main');
+  autoLinkGlossaryTerms(main);
+  if (main) {
+    main.addEventListener('click', (event) => {
+      const termTrigger = event.target.closest('.term-inline');
+      if (termTrigger) openGlossary(termTrigger.getAttribute('data-term'));
+    });
+  }
+  applyGlossaryFilters();
+
+  function applyFaqFilters() {
+    if (!faqList) return;
+    const query = normalizeTerm(faqSearch ? faqSearch.value : '');
+    Array.from(faqList.querySelectorAll('.faq-item')).forEach((item) => {
+      const difficulty = item.getAttribute('data-difficulty') || 'all';
+      const haystack = item.getAttribute('data-search') || '';
+      const matchesDifficulty = activeFaqDifficulty === 'all' || difficulty === activeFaqDifficulty;
+      const matchesQuery = !query || haystack.includes(query);
+      item.hidden = !(matchesDifficulty && matchesQuery);
+    });
+  }
+  if (faqSearch) faqSearch.addEventListener('input', applyFaqFilters);
+  if (faqFilters) {
+    faqFilters.addEventListener('click', (event) => {
+      const button = event.target.closest('.faq-filter');
+      if (!button) return;
+      activeFaqDifficulty = button.getAttribute('data-difficulty') || 'all';
+      Array.from(faqFilters.querySelectorAll('.faq-filter')).forEach((item) => item.classList.toggle('active', item === button));
+      applyFaqFilters();
+    });
+  }
+  if (faqExpandAll) faqExpandAll.addEventListener('click', () => document.querySelectorAll('#faqList .faq-item:not([hidden])').forEach((item) => item.open = true));
+  if (faqCollapseAll) faqCollapseAll.addEventListener('click', () => document.querySelectorAll('#faqList .faq-item').forEach((item) => item.open = false));
+  applyFaqFilters();
+
+  function clearSelection() {
+    const selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
+  }
+  function hideSelectionToolbar() {
+    if (selectionToolbar) selectionToolbar.hidden = true;
+    currentSelectionText = '';
+  }
+  function isCodeRange(range) {
+    const node = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+    return !!(node && node.closest('pre, code, .code-block'));
+  }
+  function positionSelectionToolbar() {
+    if (!selectionToolbar) return;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return hideSelectionToolbar();
+    const text = selection.toString().replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 120) return hideSelectionToolbar();
+    const range = selection.getRangeAt(0);
+    if (isCodeRange(range)) return hideSelectionToolbar();
+    const rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) return hideSelectionToolbar();
+    currentSelectionText = text;
+    selectionToolbar.hidden = false;
+    let top = window.scrollY + rect.top - selectionToolbar.offsetHeight - 12;
+    if (top < window.scrollY + 8) top = window.scrollY + rect.bottom + 12;
+    let left = window.scrollX + rect.left + rect.width / 2 - selectionToolbar.offsetWidth / 2;
+    left = Math.max(12, Math.min(left, window.scrollX + window.innerWidth - selectionToolbar.offsetWidth - 12));
+    selectionToolbar.style.top = top + 'px';
+    selectionToolbar.style.left = left + 'px';
+  }
+  document.addEventListener('selectionchange', () => requestAnimationFrame(positionSelectionToolbar));
+  document.addEventListener('scroll', () => { if (selectionToolbar && !selectionToolbar.hidden) requestAnimationFrame(positionSelectionToolbar); }, { passive: true });
+  if (selectionToolbar) {
+    selectionToolbar.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button || !currentSelectionText) return;
+      const action = button.getAttribute('data-action');
+      if (action === 'explain') {
+        openGlossary(currentSelectionText);
+        hideSelectionToolbar();
+      } else if (action === 'find') {
+        const entry = findGlossaryEntry(currentSelectionText);
+        if (entry) {
+          const glossarySection = document.getElementById('glossary');
+          if (glossarySection) glossarySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          openGlossary(entry.term);
+        } else if (typeof window.find === 'function') {
+          window.find(currentSelectionText);
+          showToast('已尝试在页面中定位该短语');
+        }
+        hideSelectionToolbar();
+      } else if (action === 'web') {
+        window.open('https://www.google.com/search?q=' + encodeURIComponent(currentSelectionText), '_blank', 'noopener');
+        hideSelectionToolbar();
+        clearSelection();
+      }
+    });
+  }
+
+  function toggleTopLink() {
+    if (topLink) topLink.classList.toggle('visible', window.scrollY > 520);
+  }
+  document.addEventListener('scroll', toggleTopLink, { passive: true });
+  toggleTopLink();
+})();
+</script>
+</body>
+</html>
